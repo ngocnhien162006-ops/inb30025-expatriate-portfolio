@@ -34,7 +34,10 @@ html.intro nav * {
 .veil p {
   position: absolute;
   margin: 0;
-  font: 500 12px/1.4 "IBM Plex Mono", Consolas, monospace;
+  font:
+    500 12px/1.4 "IBM Plex Mono",
+    Consolas,
+    monospace;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #f4e4c9;
@@ -56,7 +59,10 @@ html.intro nav * {
   align-items: baseline;
 }
 .veil-step b {
-  font: italic 400 34px/1 Newsreader, Georgia, serif;
+  font:
+    italic 400 34px/1 Newsreader,
+    Georgia,
+    serif;
   letter-spacing: 0;
   color: #f4e4c9;
   text-transform: none;
