@@ -234,10 +234,184 @@
     frame = requestAnimationFrame(draw);
   }
 
+  const SHAPES = {
+    spark: '<path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor"/>',
+    twin: '<path d="M9 0C9.8 6 12 8.2 18 9C12 9.8 9.8 12 9 18C8.2 12 6 9.8 0 9C6 8.2 8.2 6 9 0Z" fill="currentColor"/><path d="M20 13C20.4 16 21 16.6 24 17C21 17.4 20.4 18 20 21C19.6 18 19 17.4 16 17C19 16.6 19.6 16 20 13Z" fill="currentColor"/>',
+    ring: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>',
+    target:
+      '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+    plus: '<path d="M12 4V20M4 12H20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+    flower:
+      '<circle cx="12" cy="5" r="3.4" fill="currentColor"/><circle cx="19" cy="12" r="3.4" fill="currentColor"/><circle cx="12" cy="19" r="3.4" fill="currentColor"/><circle cx="5" cy="12" r="3.4" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="var(--bling-mid, #fff)"/>',
+    dots: '<circle cx="5" cy="15" r="2.2" fill="currentColor"/><circle cx="12" cy="8" r="2.2" fill="currentColor"/><circle cx="19" cy="15" r="2.2" fill="currentColor"/>',
+    wave: '<path d="M1 13C4 7 7 7 9 12S14 17 17 12S21 8 23 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  };
+  const KINDS = ["spark", "spark", "spark", "twin", "twin", "ring", "target", "plus", "flower", "dots"];
+  const PALETTE = {
+    light: ["#812b36", "#2f4a68", "#c08a2e", "#812b36", "#5d8a95"],
+    dark: ["#f4e4c9", "#e0b35a", "#a4c9d0", "#f4e4c9"],
+  };
+  const FRAMED =
+    "section.stats, section.details, header figure, figure.chart, figure.forest, figure.plate, aside.index, .manuscript, .tablewrap";
+
+  function seeded(n) {
+    let x = (n * 2654435761) >>> 0 || 1;
+    return () => {
+      x ^= x << 13;
+      x ^= x >>> 17;
+      x ^= x << 5;
+      return ((x >>> 0) % 100000) / 100000;
+    };
+  }
+
+  function obstacles(section) {
+    const base = section.getBoundingClientRect();
+    const out = [];
+    for (const el of section.querySelectorAll("*")) {
+      if (el.closest(".bling-layer")) continue;
+      if (el.ownerSVGElement) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none") continue;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      const text = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+      const graphic = /^(img|svg|image|canvas|video|table|figure|button|input)$/i.test(el.tagName);
+      const boxed =
+        (cs.backgroundColor !== "rgba(0, 0, 0, 0)" && cs.backgroundColor !== getComputedStyle(section).backgroundColor) ||
+        cs.backgroundImage !== "none" ||
+        cs.boxShadow !== "none" ||
+        parseFloat(cs.borderTopWidth) > 0;
+      const grow = cs.boxShadow !== "none" ? 10 : 0;
+      if (text || graphic || boxed) out.push({ x: r.left - base.left, y: r.top - base.top, w: r.width + grow, h: r.height + grow });
+    }
+    return out;
+  }
+
+  function bling() {
+    const sections = [...document.querySelectorAll(".cover-field, .chapter")];
+    const shown = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add("on");
+          shown.unobserve(e.target);
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+
+    const lay = (section, index) => {
+      section.querySelector(":scope > .bling-layer")?.remove();
+      const W = section.clientWidth,
+        H = section.clientHeight;
+      const small = W < 700;
+      const pad = small ? 10 : section.classList.contains("cover-field") ? 14 : 26;
+      const blocked = obstacles(section);
+      const rand = seeded(index + 7);
+      const dark = /^rgb\((\d+), (\d+), (\d+)/.exec(getComputedStyle(section).backgroundColor);
+      const lum = dark ? (+dark[1] * 0.3 + +dark[2] * 0.59 + +dark[3] * 0.11) / 255 : 1;
+      const colors = lum < 0.45 ? PALETTE.dark : PALETTE.light;
+      const placed = [];
+      const clear = (x, y, size) =>
+        x - size / 2 > (small ? 6 : 24) &&
+        y - size / 2 > 20 &&
+        x + size / 2 < W - (small ? 6 : 24) &&
+        y + size / 2 < H - 6 &&
+        blocked.every(
+          (b) => x + size / 2 + pad < b.x || x - size / 2 - pad > b.x + b.w || y + size / 2 + pad < b.y || y - size / 2 - pad > b.y + b.h,
+        );
+      const free = (x, y, size) =>
+        x - size / 2 > (small ? 6 : 24) &&
+        y - size / 2 > 20 &&
+        x + size / 2 < W - (small ? 6 : 24) &&
+        y + size / 2 < H - 6 &&
+        blocked.every(
+          (b) => x + size / 2 + pad < b.x || x - size / 2 - pad > b.x + b.w || y + size / 2 + pad < b.y || y - size / 2 - pad > b.y + b.h,
+        ) &&
+        placed.every((p) => Math.hypot(p.x - x, p.y - y) > (small ? 80 : 120));
+
+      const tries = [];
+      const base = section.getBoundingClientRect();
+      for (const box of section.querySelectorAll(FRAMED)) {
+        const r = box.getBoundingClientRect();
+        const x0 = r.left - base.left,
+          y0 = r.top - base.top;
+        for (const [cx, cy] of [
+          [x0 - 40, y0 + 18],
+          [x0 + r.width + 48, y0 + 14],
+          [x0 - 40, y0 + r.height - 10],
+          [x0 + r.width + 48, y0 + r.height - 24],
+        ])
+          tries.push([cx, cy, true]);
+      }
+      const step = small ? 70 : 96;
+      for (let y = 40; y < H; y += step)
+        for (let x = 20; x < W; x += step) tries.push([x + (rand() - 0.5) * step * 0.8, y + (rand() - 0.5) * step * 0.8, false]);
+      for (let i = tries.length - 1; i > 0; i--) {
+        if (tries[i][2]) continue;
+        const j = Math.floor(rand() * (i + 1));
+        if (!tries[j][2]) [tries[i], tries[j]] = [tries[j], tries[i]];
+      }
+      const cap = Math.min(small ? 8 : 22, Math.round((W * H) / (small ? 70000 : 80000)));
+
+      const layer = document.createElement("div");
+      layer.className = "bling-layer";
+      layer.setAttribute("aria-hidden", "true");
+      const mark = (kind, x, y, size, color) => {
+        placed.push({ x, y });
+        const span = document.createElement("span");
+        span.className = `bling bling-${kind}`;
+        const spin = kind === "plus" ? rand() * 20 - 10 : rand() * 90 - 45;
+        span.style.cssText = `left:${(x - size / 2).toFixed(1)}px;top:${(y - size / 2).toFixed(1)}px;width:${size}px;height:${size}px;color:${color};--bling-mid:${getComputedStyle(section).backgroundColor};--spin:${Math.round(spin)}deg;--beat:${(2.4 + rand() * 2.2).toFixed(2)}s;--wait:${(rand() * -4).toFixed(2)}s;--pop:${placed.length * 60}ms`;
+        span.innerHTML = `<svg viewBox="0 0 24 24">${SHAPES[kind]}</svg>`;
+        layer.append(span);
+      };
+      if (!small) {
+        let clusters = 0;
+        for (const [x, y, near] of tries) {
+          if (near || clusters >= 2) continue;
+          if (!clear(x, y, 200) || !placed.every((p) => Math.hypot(p.x - x, p.y - y) > 420)) continue;
+          const c = colors[Math.floor(rand() * colors.length)];
+          mark("spark", x, y, Math.round(40 + rand() * 12), c);
+          mark("twin", x + 38, y - 30, 18, colors[Math.floor(rand() * colors.length)]);
+          mark("ring", x - 40, y + 34, 22, colors[Math.floor(rand() * colors.length)]);
+          clusters++;
+        }
+      }
+      for (const [x, y, near] of tries) {
+        if (placed.length >= cap) break;
+        const kind = near ? (rand() < 0.6 ? "spark" : "twin") : KINDS[Math.floor(rand() * KINDS.length)];
+        const starry = kind === "spark" || kind === "twin";
+        const size = Math.round(small ? (starry ? 16 : 18) + rand() * (starry ? 12 : 8) : (starry ? 20 : 22) + rand() * (starry ? 20 : 12));
+        if (!free(x, y, size)) continue;
+        mark(kind, x, y, size, colors[Math.floor(rand() * colors.length)]);
+      }
+      section.append(layer);
+      for (const b of layer.children) shown.observe(b);
+    };
+
+    let wait;
+    const all = () => sections.forEach(lay);
+    const later = () => {
+      clearTimeout(wait);
+      wait = setTimeout(all, 200);
+    };
+    all();
+    addEventListener("load", later);
+    document.fonts?.ready.then(later);
+    let lastW = innerWidth;
+    addEventListener("resize", () => {
+      if (innerWidth !== lastW) {
+        lastW = innerWidth;
+        later();
+      }
+    });
+  }
+
   function popUp() {
     const blocks = [
       ".chapter > .folder-tab",
-      ".chapter > *:not(.folder-tab):not(.reading):not(.exhibit):not(.back)",
+      ".chapter > *:not(.folder-tab):not(.reading):not(.exhibit):not(.back):not(.bling-layer)",
       ".chapter .exhibit > svg",
       ".chapter .chart > *",
       ".chapter .reading > aside",
@@ -312,6 +486,7 @@
   }
 
   progress();
+  bling();
   if (still) return;
   countUp();
   popUp();

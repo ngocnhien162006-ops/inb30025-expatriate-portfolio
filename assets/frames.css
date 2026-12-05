@@ -183,3 +183,83 @@ section.stats::after {
     box-shadow: 4px 4px 0 var(--ink);
   }
 }
+
+:is(.chapter, .cover-field) > .bling-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  grid-area: auto !important;
+  z-index: 0;
+  pointer-events: none;
+}
+.bling {
+  position: absolute;
+  display: block;
+  rotate: var(--spin);
+}
+.bling svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bling {
+    opacity: 0;
+    scale: 0.2;
+    transition:
+      opacity 0.4s ease-out var(--pop),
+      scale 0.6s cubic-bezier(0.3, 1.7, 0.5, 1) var(--pop);
+  }
+  .bling.on {
+    opacity: 1;
+    scale: 1;
+  }
+  .bling-spark svg,
+  .bling-twin svg {
+    animation: bling-twinkle var(--beat) ease-in-out var(--wait) infinite;
+  }
+  .bling-ring svg,
+  .bling-target svg,
+  .bling-dots svg,
+  .bling-plus svg {
+    animation: bling-float calc(var(--beat) * 1.6) ease-in-out var(--wait) infinite;
+  }
+  .bling-flower svg {
+    animation: bling-turn calc(var(--beat) * 4) linear var(--wait) infinite;
+  }
+}
+@keyframes bling-twinkle {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.55) rotate(20deg);
+    opacity: 0.55;
+  }
+}
+@keyframes bling-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes bling-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media print {
+  .bling-layer {
+    display: none;
+  }
+}
