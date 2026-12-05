@@ -11,8 +11,8 @@ html.intro nav * {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: #f6f0e5;
-  cursor: crosshair;
+  background: #6b2430;
+  cursor: default;
   transition: opacity 0.75s cubic-bezier(0.6, 0, 0.2, 1);
 }
 .veil canvas {
@@ -31,14 +31,16 @@ html.intro nav * {
   font: 500 12px/1.4 "IBM Plex Mono", Consolas, monospace;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #54242a;
+  color: #f4e4c9;
 }
 .veil-file {
   top: clamp(18px, 4vh, 36px);
   left: clamp(18px, 4vw, 48px);
 }
 .veil-file span {
-  color: #8f7965;
+  margin-left: 1.2em;
+  color: #f4e4c9;
+  opacity: 0.55;
 }
 .veil-step {
   bottom: clamp(18px, 4vh, 36px);
@@ -50,7 +52,7 @@ html.intro nav * {
 .veil-step b {
   font: italic 400 34px/1 Newsreader, Georgia, serif;
   letter-spacing: 0;
-  color: #812b36;
+  color: #f4e4c9;
   text-transform: none;
 }
 .veil-step.swap span {
@@ -59,7 +61,7 @@ html.intro nav * {
 .veil-skip {
   bottom: clamp(18px, 4vh, 36px);
   right: clamp(18px, 4vw, 48px);
-  color: #8f7965 !important;
+  opacity: 0.55;
 }
 @keyframes type-in {
   from {

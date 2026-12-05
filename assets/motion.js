@@ -2,110 +2,119 @@
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const INK = ["#812b36", "#a93542", "#702833", "#332d29", "#5a614f"];
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-  function sample(draw, w, h, count) {
+  function gridShape(draw, w, h, gap, shade) {
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
     const g = c.getContext("2d");
     g.fillStyle = "#000";
     g.strokeStyle = "#000";
-    draw(g, w, h);
+    const box = draw(g, w, h);
     const data = g.getImageData(0, 0, w, h).data;
-    const hits = [];
-    const step = Math.max(2, Math.round(Math.sqrt((w * h) / 60000)));
-    for (let y = 0; y < h; y += step)
-      for (let x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 128) hits.push([x, y]);
-    const out = [];
-    for (let i = 0; i < count; i++) {
-      const p = hits[Math.floor(Math.random() * hits.length)] || [w / 2, h / 2];
-      out.push([p[0] + Math.random() * step, p[1] + Math.random() * step]);
-    }
-    return out;
+    const ox = (w % gap) / 2 + gap / 2, oy = (h % gap) / 2 + gap / 2;
+    const points = [];
+    for (let y = oy; y < h; y += gap)
+      for (let x = ox; x < w; x += gap)
+        if (data[(Math.round(y) * w + Math.round(x)) * 4 + 3] > 128) points.push({ x, y, s: shade(x, y, box) });
+    return points;
   }
 
   function sun(g, w, h) {
-    const r = Math.min(w, h) * 0.2;
+    const r = Math.min(w, h) * 0.21;
     g.beginPath();
     g.arc(w / 2, h / 2, r, 0, Math.PI * 2);
     g.fill();
+    return { cx: w / 2, cy: h / 2, r };
   }
+  const sunShade = (x, y, b) => 1 - 0.55 * Math.pow(Math.hypot(x - b.cx, y - b.cy) / b.r, 2);
 
   function route(g, w, h) {
     const s = Math.min(w, h);
-    const ax = w / 2 + s * 0.42, ay = h / 2 + s * 0.08;
-    const bx = w / 2 - s * 0.42, by = h / 2 + s * 0.02;
-    g.lineWidth = s * 0.018;
+    const ax = w / 2 + s * 0.4, ay = h / 2 + s * 0.06;
+    const bx = w / 2 - s * 0.4, by = h / 2 + s * 0.02;
+    g.lineWidth = s * 0.022;
     g.lineCap = "round";
-    g.setLineDash([s * 0.03, s * 0.025]);
     g.beginPath();
     g.moveTo(ax, ay);
-    g.quadraticCurveTo(w / 2, h / 2 - s * 0.38, bx, by);
+    g.quadraticCurveTo(w / 2, h / 2 - s * 0.42, bx, by);
     g.stroke();
-    g.setLineDash([]);
-    for (const [x, y, r] of [[ax, ay, 0.05], [bx, by, 0.035]]) {
+    for (const [x, y, k] of [[ax, ay, 0.06], [bx, by, 0.045]]) {
       g.beginPath();
-      g.arc(x, y, s * r, 0, Math.PI * 2);
+      g.arc(x, y, s * k, 0, Math.PI * 2);
       g.fill();
     }
+    return { ax, bx };
   }
+  const routeShade = (x, y, b) => 0.55 + 0.45 * ((x - b.bx) / (b.ax - b.bx));
 
   function tulip(g, w, h) {
-    const s = Math.min(w, h) * 0.5;
+    const s = Math.min(w, h) * 0.55;
+    const top = h / 2 - s * 0.42, bottom = h / 2 + s * 0.45;
     g.save();
     g.translate(w / 2, h / 2 - s * 0.08);
     g.scale(s / 100, s / 100);
     g.beginPath();
-    g.moveTo(-24, -20);
-    g.quadraticCurveTo(-30, 18, 0, 26);
-    g.quadraticCurveTo(30, 18, 24, -20);
-    g.lineTo(13, -6);
-    g.lineTo(0, -32);
-    g.lineTo(-13, -6);
+    g.moveTo(-25, -22);
+    g.quadraticCurveTo(-31, 18, 0, 27);
+    g.quadraticCurveTo(31, 18, 25, -22);
+    g.lineTo(13, -7);
+    g.lineTo(0, -34);
+    g.lineTo(-13, -7);
     g.closePath();
     g.fill();
-    g.lineWidth = 4.5;
+    g.lineWidth = 5;
     g.beginPath();
-    g.moveTo(0, 24);
-    g.quadraticCurveTo(3, 52, -1, 76);
+    g.moveTo(0, 25);
+    g.quadraticCurveTo(3, 52, -1, 78);
     g.stroke();
     g.beginPath();
-    g.moveTo(0, 70);
-    g.quadraticCurveTo(-30, 52, -30, 30);
+    g.moveTo(0, 72);
+    g.quadraticCurveTo(-32, 54, -32, 30);
     g.quadraticCurveTo(-10, 44, 0, 62);
     g.fill();
     g.restore();
+    return { top, bottom };
+  }
+  const tulipShade = (x, y, b) => 1 - 0.45 * ((y - b.top) / (b.bottom - b.top));
+
+  function ring(cx, cy, r, gap) {
+    const count = Math.max(60, Math.round((Math.PI * 2 * r) / (gap * 0.95)));
+    return Array.from({ length: count }, (_, i) => {
+      const a = (i / count) * Math.PI * 2 - Math.PI / 2;
+      return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, s: 0.85 };
+    });
   }
 
-  function ring(cx, cy, r, count) {
-    const out = [];
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + Math.random() * 0.01;
-      const k = r + (Math.random() - 0.5) * 4;
-      out.push([cx + Math.cos(a) * k, cy + Math.sin(a) * k]);
-    }
-    return out;
+  function byAngle(points, w, h) {
+    return points
+      .map((p) => ({ ...p, a: Math.atan2(p.y - h / 2, p.x - w / 2), d: Math.hypot(p.x - w / 2, p.y - h / 2) }))
+      .sort((p, q) => p.a - q.a || p.d - q.d);
   }
 
   function globeTarget(w, h) {
     const svg = document.querySelector("#cover header figure > svg");
-    if (!svg) return [w / 2, h / 2, Math.min(w, h) * 0.25];
-    const box = svg.getBoundingClientRect();
-    if (box.bottom < 0 || box.top > h || !box.width) return [w / 2, h / 2, Math.min(w, h) * 0.25];
+    const box = svg && svg.getBoundingClientRect();
+    if (!box || !box.width || box.bottom < 0 || box.top > h) return [w / 2, h / 2, Math.min(w, h) * 0.25];
     const k = box.width / 500;
-    return [box.left + 250 * k, box.top + 205 * k, 183 * k];
+    return [box.left + 250 * k, box.top + 205 * k, 189 * k];
   }
 
   function intro() {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     if (!location.hash) scrollTo(0, 0);
+
+    const field = document.querySelector(".cover-field");
+    const paper = getComputedStyle(field || document.body).backgroundColor;
+
     const veil = document.createElement("div");
     veil.className = "veil";
     veil.setAttribute("aria-hidden", "true");
+    veil.style.background = paper;
     veil.innerHTML =
-      '<canvas></canvas><p class="veil-file">Case file INB30025 <span>· opening</span></p>' +
-      '<p class="veil-step"><b>01</b><span>Tokyo, Japan</span></p><p class="veil-skip">Click to skip</p>';
+      '<canvas></canvas><p class="veil-file">Case file INB30025 <span>Reina Mori</span></p>' +
+      '<p class="veil-step"><b>01</b><span></span></p><p class="veil-skip">Click to skip</p>';
     document.body.append(veil);
 
     const canvas = veil.querySelector("canvas");
@@ -116,77 +125,76 @@
     canvas.height = h * dpr;
     g.scale(dpr, dpr);
 
-    const count = Math.round(Math.min(900, Math.max(380, (w * h) / 1500)));
-    const stages = [
-      { at: 350, label: "Tokyo, Japan", shape: sample(sun, w, h, count) },
-      { at: 1650, label: "9,300 km west", shape: sample(route, w, h, count) },
-      { at: 2900, label: "Almere, the Netherlands", shape: sample(tulip, w, h, count) },
+    const gap = Math.max(8, Math.min(13, Math.round(Math.min(w, h) / 64)));
+    const dotMax = gap * 0.36;
+    const shapes = [
+      { at: 0, label: "Tokyo, Japan", points: byAngle(gridShape(sun, w, h, gap, sunShade), w, h) },
+      { at: 1300, label: "9,300 km west", points: byAngle(gridShape(route, w, h, gap, routeShade), w, h) },
+      { at: 2850, label: "Almere, the Netherlands", points: byAngle(gridShape(tulip, w, h, gap, tulipShade), w, h) },
+      { at: 4400, label: "Between Tokyo and Almere", points: null },
     ];
-    const finale = { at: 4150, label: "Reina Mori", shape: null };
-    stages.push(finale);
-    const end = 5000;
+    const end = 5800;
+    const total = Math.max(...shapes.filter((s) => s.points).map((s) => s.points.length));
 
-    const dots = Array.from({ length: count }, (_, i) => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      vx: 0,
-      vy: 0,
-      r: 0.9 + Math.random() * 1.6,
-      c: INK[i % 7 === 0 ? 3 : i % 11 === 0 ? 4 : i % 3],
-      lag: Math.random() * 260,
-      tx: Math.random() * w,
-      ty: Math.random() * h,
-    }));
-
+    const plans = [];
     const step = veil.querySelector(".veil-step");
-    let current = -1;
-    let mouse = [-999, -999];
-    let start = performance.now();
-    let frame;
+    let shown = -1, mouse = null, frame, start = performance.now();
 
-    function show(i) {
-      current = i;
-      if (!stages[i].shape) stages[i].shape = ring(...globeTarget(w, h), count);
-      for (const [n, d] of dots.entries()) [d.tx, d.ty] = stages[i].shape[n];
+    function plan(i) {
+      const shape = shapes[i];
+      if (!shape.points) shape.points = byAngle(ring(...globeTarget(w, h), gap), w, h);
+      const k = shape.points.length;
+      plans[i] = Array.from({ length: total }, (_, n) => {
+        const slot = Math.floor((n * k) / total);
+        const lead = n === 0 || Math.floor(((n - 1) * k) / total) !== slot;
+        const p = shape.points[slot];
+        const wait = i === 0 ? (Math.hypot(p.x - w / 2, p.y - h / 2) / (Math.min(w, h) * 0.21)) * 420 : (n / total) * 300;
+        return { x: p.x, y: p.y, r: lead ? dotMax * Math.max(0.25, p.s) : 0, wait };
+      });
+      return plans[i];
+    }
+
+    function label(i) {
+      shown = i;
       step.querySelector("b").textContent = String(i + 1).padStart(2, "0");
-      step.querySelector("span").textContent = stages[i].label;
+      step.querySelector("span").textContent = shapes[i].label;
       step.classList.remove("swap");
       void step.offsetWidth;
       step.classList.add("swap");
     }
 
-    function tick(now) {
+    function draw(now) {
       const t = now - start;
-      while (current < stages.length - 1 && t >= stages[current + 1].at) show(current + 1);
+      let i = 0;
+      while (i < shapes.length - 1 && t >= shapes[i + 1].at) i++;
+      if (i !== shown) label(i);
+      const to = plans[i] || plan(i);
+      const from = i > 0 ? plans[i - 1] || plan(i - 1) : null;
+      const local = t - shapes[i].at;
+      const dur = i === 0 ? 700 : 900;
       g.clearRect(0, 0, w, h);
-      for (const d of dots) {
-        const live = t > d.lag;
-        const dx = d.x - mouse[0], dy = d.y - mouse[1];
-        const near = dx * dx + dy * dy;
-        if (near < 9000 && current < stages.length - 1) {
-          const push = (1 - near / 9000) * 2.4;
-          const len = Math.sqrt(near) || 1;
-          d.vx += (dx / len) * push;
-          d.vy += (dy / len) * push;
+      g.fillStyle = "#f4e4c9";
+      g.beginPath();
+      for (let n = 0; n < total; n++) {
+        const b = to[n], a = from ? from[n] : { x: b.x, y: b.y, r: 0 };
+        const p = ease(Math.min(1, Math.max(0, (local - b.wait) / dur)));
+        const x = a.x + (b.x - a.x) * p, y = a.y + (b.y - a.y) * p;
+        let r = a.r + (b.r - a.r) * p;
+        if (mouse && r > 0) {
+          const near = Math.hypot(x - mouse[0], y - mouse[1]);
+          if (near < 110) r *= 1 + 0.9 * (1 - near / 110);
         }
-        if (live) {
-          d.vx += (d.tx - d.x) * 0.045;
-          d.vy += (d.ty - d.y) * 0.045;
-        }
-        d.vx *= 0.8;
-        d.vy *= 0.8;
-        d.x += d.vx;
-        d.y += d.vy;
-        g.fillStyle = d.c;
-        g.beginPath();
-        g.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-        g.fill();
+        if (r < 0.2) continue;
+        g.moveTo(x + r, y);
+        g.arc(x, y, r, 0, Math.PI * 2);
       }
+      g.fill();
       if (t >= end) return finish();
-      frame = requestAnimationFrame(tick);
+      frame = requestAnimationFrame(draw);
     }
 
     function finish() {
+      if (veil.classList.contains("lift")) return;
       cancelAnimationFrame(frame);
       veil.classList.add("lift");
       root.classList.remove("intro");
@@ -198,22 +206,18 @@
     }
 
     function skip() {
-      if (current < stages.length - 1) {
-        show(stages.length - 1);
-        start = performance.now() - finale.at;
-      }
+      finish();
     }
 
     veil.addEventListener("pointermove", (e) => (mouse = [e.clientX, e.clientY]));
-    veil.addEventListener("pointerleave", () => (mouse = [-999, -999]));
+    veil.addEventListener("pointerleave", () => (mouse = null));
     veil.addEventListener("click", skip);
     addEventListener("keydown", skip);
-    addEventListener("resize", () => current < stages.length - 1 && finish(), { once: true });
-    frame = requestAnimationFrame(tick);
+    addEventListener("resize", () => shown < shapes.length - 1 && finish(), { once: true });
+    frame = requestAnimationFrame(draw);
   }
 
   function countUp() {
-    const figures = [...document.querySelectorAll(".stats strong")];
     const watch = new IntersectionObserver((items) => {
       for (const { target, isIntersecting } of items) {
         if (!isIntersecting) continue;
@@ -228,7 +232,7 @@
         requestAnimationFrame(run);
       }
     }, { threshold: 0.6 });
-    for (const el of figures) {
+    for (const el of document.querySelectorAll(".stats strong")) {
       const goal = parseInt(el.textContent, 10);
       if (Number.isNaN(goal)) continue;
       el.dataset.goal = goal;
@@ -277,7 +281,5 @@
     splitHeadings();
   }
   progress();
-  if (root.classList.contains("intro")) {
-    intro();
-  }
+  if (root.classList.contains("intro")) intro();
 })();
