@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <path class="fill" d="M330 200 L70 146 L146 206 Z"/>
+  <path class="shade" d="M330 200 L146 206 L112 246 Z"/>
+  <path class="soft" d="M70 146 L96 196 L146 206 Z"/>
+  <path class="ln" pathLength="1" d="M330 200 L70 146 L146 206 L112 246 L330 200"/>
+  <path class="ln" pathLength="1" d="M70 146 L96 196 L146 206"/>
+</svg>
