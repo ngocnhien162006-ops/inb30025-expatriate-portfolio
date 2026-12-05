@@ -71,6 +71,10 @@ section.details > div {
   left: 14%;
   rotate: -7deg;
 }
+.chapter figure.chart::before {
+  left: 16%;
+  rotate: -5deg;
+}
 .chapter figure.forest::before {
   left: 18%;
   rotate: -6deg;
