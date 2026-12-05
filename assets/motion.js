@@ -9,17 +9,18 @@
   const span = (t, a, b) => clamp((t - a) / (b - a));
 
   const FLIGHT =
-    "M400 196C330 120 170 118 132 226C100 318 192 398 284 360C362 328 336 246 282 262C228 278 246 378 356 402C512 436 662 344 618 210C586 112 466 86 432 156C404 214 528 168 640 96C700 58 760 20 860 -60";
+    "M400 196C330 120 170 118 132 226C100 318 192 398 284 360C362 328 336 246 282 262C228 278 246 378 356 402C512 436 662 344 618 210C596 104 430 64 336 138C296 170 326 238 400 240";
+  const HUB = { x: 400, y: 240 };
 
   const SCENES = ["Tokyo, Japan", "9,300 km west", "Almere, the Netherlands"];
 
   const T = {
     fujiDraw: [0, 1500],
-    fujiOut: [2400, 3000],
-    flight: [2000, 5100],
-    millDraw: [2800, 4300],
-    sails: 4100,
-    end: 6100,
+    fujiOut: [2100, 2700],
+    flight: [1700, 4400],
+    morph: [4400, 5700],
+    tower: [5150, 6250],
+    end: 6500,
   };
 
   async function loadArt() {
@@ -51,7 +52,9 @@
     const each = (b - a) / Math.max(1, list.length * 0.6 + 0.4);
     list.forEach((el, i) => {
       const s = a + i * each * 0.6;
-      el.style.strokeDashoffset = String(1 - inOut(span(t, s, s + each)));
+      const k = span(t, s, s + each);
+      el.style.strokeDashoffset = String(1 - inOut(k));
+      el.style.opacity = k > 0 ? "" : "0";
     });
     for (const f of fills) f.style.opacity = String((f.classList.contains("soft") ? 0.14 : 1) * out(span(t, a + (b - a) * 0.55, b)));
   }
@@ -89,7 +92,7 @@
       setTimeout(() => {
         cancelAnimationFrame(frame);
         veil.remove();
-      }, 900);
+      }, 1100);
     };
     veil.addEventListener("click", finish);
     addEventListener("keydown", finish);
@@ -112,12 +115,26 @@
 
     const fuji = place(art.fuji, "art-fuji");
     const mill = place(art.windmill, "art-mill");
-    const fujiLines = strokes(fuji),
-      millLines = strokes(mill);
+    const fujiLines = strokes(fuji);
     const fujiFills = [...fuji.querySelectorAll(".fill,.shade,.soft")];
-    const millFills = [...mill.querySelectorAll(".fill,.shade,.soft")];
-    for (const f of [...fujiFills, ...millFills]) f.style.opacity = "0";
+    for (const f of fujiFills) f.style.opacity = "0";
+
     const sails = mill.querySelector("#sails");
+    const hub = mill.querySelector("#hub");
+    for (const el of [sails, hub]) el.style.opacity = "0";
+    const inTurn = (el) => !!el.closest("#sails, #hub");
+    const towerLines = [...mill.querySelectorAll(".ln")]
+      .filter((el) => !inTurn(el))
+      .map((el) => [el, el.getBBox().y])
+      .sort((a, b) => a[1] - b[1])
+      .map(([el]) => el);
+    for (const el of towerLines) {
+      el.setAttribute("pathLength", "1");
+      el.style.strokeDasharray = "1 1";
+      el.style.strokeDashoffset = "1";
+    }
+    const towerFills = [...mill.querySelectorAll(".fill,.shade,.soft,.bg")].filter((el) => !inTurn(el));
+    for (const f of towerFills) f.style.opacity = "0";
 
     const path = document.createElementNS(SVG, "path");
     path.setAttribute("d", FLIGHT);
@@ -143,48 +160,73 @@
       step.classList.add("swap");
     };
 
+    const backOut = (x) => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+    const bank = (h) => {
+      const r = Math.tanh(Math.cos(h) * 3);
+      return Math.sign(r || 1) * Math.max(0.45, Math.abs(r));
+    };
+    const turn = (t) => {
+      const m = span(t, ...T.morph);
+      return 330 * (1 - (1 - m) * (1 - m)) + (150 * Math.max(0, t - T.morph[1])) / 1000;
+    };
     let heading = null;
     const start = performance.now();
 
     function draw(now) {
       const t = now - start;
-      label(t < T.flight[0] ? 0 : t < T.millDraw[0] + 400 ? 1 : 2);
+      label(t < T.flight[0] ? 0 : t < T.morph[0] ? 1 : 2);
 
       drawIn(fujiLines, fujiFills, t, T.fujiDraw);
       const gone = inOut(span(t, ...T.fujiOut));
       fuji.style.opacity = String(1 - gone);
       fuji.setAttribute("transform", `translate(200 ${100 + gone * 18})`);
 
-      drawIn(millLines, millFills, t, T.millDraw);
-      if (sails) {
-        const spin = Math.max(0, t - T.sails) / 1000;
-        const angle = spin < 1.5 ? 60 * spin * spin : 135 + (spin - 1.5) * 180;
-        sails.setAttribute("transform", `rotate(${angle} 200 140)`);
-      }
-
       const f = span(t, ...T.flight);
+      const m = span(t, ...T.morph);
+      const deg = (r) => (r * 180) / Math.PI;
+
       if (f > 0 && f < 1) {
-        const s = inOut(f) * L;
+        const s = ((1 - Math.cos(Math.PI * f)) / 2) * L;
         const p = path.getPointAtLength(s);
         const q = path.getPointAtLength(Math.min(L, s + 2));
-        const target = Math.atan2(q.y - p.y, q.x - p.x);
-        if (heading === null) heading = target;
-        const delta = Math.atan2(Math.sin(target - heading), Math.cos(target - heading));
-        heading += delta * 0.35;
-        const roll = Math.tanh(Math.cos(heading) * 3);
-        const size = 0.2 + 0.06 * Math.sin(f * Math.PI);
+        if (s < L - 2) {
+          const target = Math.atan2(q.y - p.y, q.x - p.x);
+          if (heading === null) heading = target;
+          heading += Math.atan2(Math.sin(target - heading), Math.cos(target - heading)) * 0.35;
+        }
+        const roll = bank(heading);
+        const size = 0.2 + 0.05 * Math.sin(f * Math.PI);
         plane.setAttribute(
           "transform",
-          `translate(${p.x} ${p.y}) rotate(${(heading * 180) / Math.PI}) scale(${size} ${size * roll}) translate(-200 -200)`,
+          `translate(${p.x} ${p.y}) rotate(${deg(heading)}) scale(${size} ${size * roll}) translate(-200 -200)`,
         );
-        plane.style.opacity = String(Math.min(1, f * 12, (1 - f) * 12));
+        plane.style.opacity = String(Math.min(1, f * 12));
         const tail = Math.max(0, s - L * 0.32);
         path.style.strokeDasharray = `0 ${tail} ${s - tail} ${L}`;
-        path.style.opacity = String(Math.min(0.5, (1 - f) * 3));
+        path.style.opacity = String(Math.min(0.5, (1 - f) * 2.5));
+      } else if (f >= 1 && m < 1) {
+        // landed on the hub: the plane spins flat and folds away into the sails
+        const flat = bank(heading) + (1 - bank(heading)) * out(span(m, 0, 0.4));
+        const size = 0.2 * (1 - inOut(span(m, 0.1, 0.6)));
+        plane.setAttribute(
+          "transform",
+          `translate(${HUB.x} ${HUB.y}) rotate(${deg(heading) + turn(t)}) scale(${size} ${size * flat}) translate(-200 -200)`,
+        );
+        plane.style.opacity = String(1 - span(m, 0.35, 0.6));
+        path.style.opacity = "0";
       } else {
         plane.style.opacity = "0";
         path.style.opacity = "0";
       }
+
+      if (m > 0) {
+        const g = span(m, 0.05, 0.85);
+        const grow = Math.max(0.02, g * g * (3 - 2 * g) + 0.06 * Math.sin(Math.PI * g));
+        for (const el of [sails, hub]) el.style.opacity = String(out(span(m, 0.08, 0.35)));
+        sails.setAttribute("transform", `rotate(${deg(heading) + turn(t)} 200 140) translate(200 140) scale(${grow}) translate(-200 -140)`);
+      }
+
+      drawIn(towerLines, towerFills, t, T.tower);
 
       if (t >= T.end) finish();
       frame = requestAnimationFrame(draw);
@@ -207,11 +249,14 @@
     for (const el of items) el.classList.add("pop");
     const watch = new IntersectionObserver(
       (entries) => {
-        const fresh = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        fresh.forEach((e, i) => {
-          e.target.style.setProperty("--pop-delay", `${Math.min(i, 6) * 90}ms`);
-          e.target.classList.add("shown");
-          watch.unobserve(e.target);
+        const fresh = entries
+          .filter((e) => e.isIntersecting)
+          .map((e) => ({ el: e.target, r: e.boundingClientRect }))
+          .sort((a, b) => (Math.abs(a.r.top - b.r.top) > 12 ? a.r.top - b.r.top : a.r.left - b.r.left));
+        fresh.forEach(({ el }, i) => {
+          el.style.setProperty("--pop-delay", `${Math.min(i, 7) * 120}ms`);
+          el.classList.add("shown");
+          watch.unobserve(el);
         });
       },
       { rootMargin: "0px 0px -10% 0px" },

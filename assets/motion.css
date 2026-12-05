@@ -1,3 +1,7 @@
+html.intro,
+html.intro body {
+  background: #691c2a;
+}
 html.intro nav,
 html.intro main {
   visibility: hidden;
@@ -24,6 +28,15 @@ html.intro nav * {
 .veil.lift {
   opacity: 0;
   pointer-events: none;
+  transition-delay: 0.25s;
+}
+.veil-stage,
+.veil p {
+  transition: opacity 0.3s ease-out;
+}
+.veil.lift .veil-stage,
+.veil.lift p {
+  opacity: 0;
 }
 .veil-stage {
   position: absolute;
@@ -134,22 +147,18 @@ html.intro nav * {
   }
   .pop {
     opacity: 0;
-    translate: 0 36px;
-    scale: 0.96;
+    translate: 0 20px;
     transition:
-      opacity 0.55s ease-out,
-      translate 0.75s cubic-bezier(0.2, 0.9, 0.25, 1.15),
-      scale 0.75s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+      opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+      translate 0.7s cubic-bezier(0.22, 1, 0.36, 1);
     transition-delay: var(--pop-delay, 0ms);
   }
   .pop.shown {
     opacity: 1;
     translate: 0 0;
-    scale: 1;
   }
   tr.pop {
-    scale: 1;
-    translate: 0 18px;
+    translate: 0 10px;
   }
 
   nav a {

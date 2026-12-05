@@ -16,7 +16,8 @@
 </g>
 <path class="bg" d="M170,346 L183,168 L217,168 L230,346 Z"/>
 <path class="soft" d="M170,346 L183,168 L217,168 L230,346 Z"/>
-<path class="ln" pathLength="1" d="M170,346 L183,168 L217,168 L230,346"/>
+<path class="ln" pathLength="1" d="M183,168 L170,346"/>
+<path class="ln" pathLength="1" d="M217,168 L230,346"/>
 <path class="bg" d="M177,168 Q182,128 200,124 Q218,128 223,168 Z"/>
 <path class="ln" pathLength="1" d="M177,168 Q182,128 200,124 Q218,128 223,168"/>
 <path class="ln" pathLength="1" d="M152,268 L248,268 M160,268 L174,280 M240,268 L226,280"/>
