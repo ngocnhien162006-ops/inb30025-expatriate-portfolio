@@ -436,15 +436,51 @@ body .month-chart output {
   font: 16px/1.5 Newsreader, Georgia, serif;
   color: #302a26;
 }
-body .month-chart output::first-line {
-  font-weight: 600;
+body .month-chart svg line[stroke="#60787c"] {
+  stroke: var(--red);
+  stroke-width: 1.5;
+}
+body .month-chart svg text {
+  font-size: 13px;
+}
+@media (max-width: 560px) {
+  body .month-chart svg text {
+    font-size: 19px;
+  }
 }
 
 body .model-map {
-  background: #fbf6ec;
+  background: transparent;
+}
+@media (min-width: 801px) {
+  body .model-map {
+    min-width: 0;
+  }
+}
+@media (max-width: 800px) {
+  body .model-scroll {
+    position: relative;
+    padding-bottom: 26px;
+  }
+  body .model-scroll::after {
+    content: "Scroll sideways \2192";
+    position: sticky;
+    left: 0;
+    display: block;
+    width: max-content;
+    margin-top: 8px;
+    padding: 3px 8px;
+    border: 1.5px solid var(--ink);
+    background: #f4e4c9;
+    box-shadow: 2px 2px 0 var(--ink);
+    font: 600 11px/1.3 "IBM Plex Mono", Consolas, monospace;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
 }
 body .model-node {
-  border: 1.5px solid #283e50;
+  border: 1px solid #283e50;
   box-shadow: 2px 2px 0 #283e50;
 }
 body .model-node:is(:hover, :focus-visible, .chosen) {
