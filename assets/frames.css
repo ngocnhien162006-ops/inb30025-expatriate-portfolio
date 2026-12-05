@@ -184,6 +184,134 @@ section.stats::after {
   }
 }
 
+figure.chart .chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: -6px 0 14px;
+  font: 600 12px/1.2 "IBM Plex Mono", Consolas, monospace;
+  letter-spacing: 0.02em;
+  color: #302a26;
+}
+.chart-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.chart-key span::before {
+  content: "";
+  width: 18px;
+  height: 10px;
+  border: 1.5px solid var(--ink);
+  background: var(--red, #812b36);
+}
+.chart-key .key-nl::before {
+  background: var(--blue, #2f4a68);
+}
+.chart-key .key-sg::before {
+  width: 0;
+  height: 14px;
+  border: 0;
+  border-left: 2px dashed var(--ink);
+}
+figure.chart .bar {
+  grid-template-columns: 96px 1fr 40px;
+  column-gap: 10px;
+  min-height: 30px;
+}
+figure.chart .bar::before,
+figure.chart .bar i,
+figure.chart .bar .sg {
+  grid-column: 2;
+  grid-row: 1;
+}
+figure.chart .bar::before {
+  content: "";
+  height: 14px;
+  background:
+    linear-gradient(90deg, transparent calc(25% - 1px), rgba(43, 36, 33, 0.16) 0 25%, transparent 0) 0 0 / 100% 100%,
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(43, 36, 33, 0.16) 0 50%, transparent 0) 0 0 / 100% 100%,
+    linear-gradient(90deg, transparent calc(75% - 1px), rgba(43, 36, 33, 0.16) 0 75%, transparent 0) 0 0 / 100% 100%,
+    #ece4d6;
+  border: 1px solid rgba(43, 36, 33, 0.25);
+}
+figure.chart .bar i {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  height: 14px;
+  border: 1.5px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  transform-origin: 0 50%;
+}
+figure.chart .bar .sg {
+  position: relative;
+  z-index: 2;
+  justify-self: start;
+  align-self: stretch;
+  width: 0;
+  margin: -4px 0 -4px calc(var(--sg) * 100%);
+  border-left: 2px dashed var(--ink);
+  translate: -1px 0;
+  pointer-events: none;
+}
+figure.chart .bar:not(:first-of-type) .sg {
+  margin-bottom: 6px;
+}
+figure.chart .bar .sg-top::before {
+  content: "SG " attr(data-score);
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  translate: -50% -1px;
+  padding: 1px 4px;
+  font: 700 9px/1.2 "IBM Plex Mono", Consolas, monospace;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #fbf6ec;
+  background: var(--ink);
+}
+figure.chart .bar .num {
+  justify-self: end;
+  font: 700 15px/1 "IBM Plex Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+figure.chart .bar[aria-pressed="true"] {
+  padding-left: 4px;
+}
+figure.chart .bar[aria-pressed="true"] i {
+  outline: 0;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+figure.chart .row h4 {
+  margin-bottom: 14px;
+}
+@media (max-width: 560px) {
+  figure.chart .bar {
+    grid-template-columns: 82px 1fr 34px;
+    column-gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  figure.chart .row.pop .bar i {
+    transform: scaleX(0);
+    transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--pop-delay, 0ms) + 220ms);
+  }
+  figure.chart .row.pop .bar + .bar i {
+    transition-delay: calc(var(--pop-delay, 0ms) + 360ms);
+  }
+  figure.chart .row.pop.shown .bar i {
+    transform: none;
+  }
+  figure.chart .row.pop .bar .sg {
+    opacity: 0;
+    transition: opacity 0.4s ease-out calc(var(--pop-delay, 0ms) + 900ms);
+  }
+  figure.chart .row.pop.shown .bar .sg {
+    opacity: 1;
+  }
+}
+
 :is(.chapter, .cover-field) > .bling-layer {
   position: absolute !important;
   inset: 0 !important;

@@ -466,6 +466,68 @@
     }
   }
 
+  function chart() {
+    const figure = document.querySelector(".chapter figure.chart");
+    if (!figure) return;
+    const intro = figure.querySelector(":scope > p");
+    const legend = document.createElement("div");
+    legend.className = "chart-key";
+    legend.setAttribute("aria-hidden", "true");
+    legend.innerHTML = '<span class="key-jp">Japan</span><span class="key-nl">Netherlands</span><span class="key-sg">Singapore</span>';
+    intro?.after(legend);
+    const rows = [...figure.querySelectorAll(".row")];
+    for (const row of rows) {
+      const singapore = Number(row.querySelector("small")?.textContent.match(/Singapore score\D*(\d+)/)?.[1]);
+      row.querySelectorAll(".bar").forEach((bar, i) => {
+        const last = [...bar.childNodes].reverse().find((n) => n.nodeType === 3 && n.textContent.trim());
+        if (last) {
+          const num = document.createElement("span");
+          num.className = "num";
+          num.dataset.goal = last.textContent.trim();
+          num.textContent = num.dataset.goal;
+          last.replaceWith(num);
+        }
+        if (Number.isFinite(singapore)) {
+          const mark = document.createElement("span");
+          mark.className = i === 0 ? "sg sg-top" : "sg";
+          mark.setAttribute("aria-hidden", "true");
+          mark.style.setProperty("--sg", singapore / 100);
+          if (i === 0) mark.dataset.score = singapore;
+          bar.querySelector("i")?.after(mark);
+        }
+      });
+    }
+    if (still) return;
+    const ease = (p) => 1 - Math.pow(1 - p, 4);
+    const count = (row) => {
+      const wait = parseFloat(row.style.getPropertyValue("--pop-delay")) || 0;
+      row.querySelectorAll(".num").forEach((num, i) => {
+        const goal = Number(num.dataset.goal);
+        num.textContent = "0";
+        setTimeout(() => {
+          const began = performance.now();
+          const run = (now) => {
+            const p = Math.min(1, (now - began) / 1000);
+            num.textContent = Math.round(goal * ease(p));
+            if (p < 1) requestAnimationFrame(run);
+          };
+          requestAnimationFrame(run);
+        }, wait + 220 + i * 140);
+      });
+    };
+    const seen = new MutationObserver((changes) => {
+      for (const { target } of changes) {
+        if (!target.classList.contains("shown") || target.dataset.counted) continue;
+        target.dataset.counted = "1";
+        count(target);
+      }
+    });
+    for (const row of rows) {
+      row.querySelectorAll(".num").forEach((num) => (num.textContent = "0"));
+      seen.observe(row, { attributes: true, attributeFilter: ["class"] });
+    }
+  }
+
   function progress() {
     const bar = document.createElement("div");
     bar.className = "read-progress";
@@ -486,6 +548,7 @@
   }
 
   progress();
+  chart();
   bling();
   if (still) return;
   countUp();
