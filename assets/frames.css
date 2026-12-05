@@ -112,7 +112,7 @@ section.stats::after {
 }
 
 .chapter button.zoom,
-.chapter .plate button {
+.chapter .plate .inspect button {
   position: relative;
   border: 2px solid var(--ink);
   box-shadow: 3px 3px 0 var(--ink);
@@ -153,7 +153,7 @@ section.stats::after {
   .chapter figure.forest,
   .chapter figure.plate,
   .chapter button.zoom,
-  .chapter .plate button {
+  .chapter .plate .inspect button {
     transition:
       opacity 0.6s var(--lift-ease) var(--pop-delay, 0ms),
       translate 0.7s var(--lift-ease) var(--pop-delay, 0ms),
@@ -162,7 +162,7 @@ section.stats::after {
       box-shadow 0.25s var(--lift-ease);
   }
   .chapter button.zoom:active,
-  .chapter .plate button:active {
+  .chapter .plate .inspect button:active {
     top: 2px;
     left: 2px;
     box-shadow: 1px 1px 0 var(--ink);
@@ -177,7 +177,7 @@ section.stats::after {
     box-shadow: calc(var(--shadow) + 3px) calc(var(--shadow) + 3px) 0 var(--ink);
   }
   .chapter button.zoom:hover,
-  .chapter .plate button:hover {
+  .chapter .plate .inspect button:hover {
     top: -1px;
     left: -1px;
     box-shadow: 4px 4px 0 var(--ink);
@@ -313,6 +313,184 @@ figure.chart .row > small {
   }
   figure.chart .row.pop.shown .bar .sg {
     opacity: 1;
+  }
+}
+
+body .cover-gallery {
+  padding-bottom: 14px;
+}
+body .cover-gallery button {
+  border: 3px solid #f4e4c9;
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--ink);
+  transition:
+    flex-grow 0.65s cubic-bezier(0.2, 0.8, 0.2, 1),
+    flex-basis 0.45s,
+    transform 0.45s var(--lift-ease),
+    box-shadow 0.45s var(--lift-ease),
+    opacity 0.6s var(--lift-ease) var(--pop-delay, 0ms),
+    translate 0.7s var(--lift-ease) var(--pop-delay, 0ms);
+}
+body .cover-gallery button[aria-pressed="true"],
+body .cover-gallery button:hover {
+  box-shadow: 9px 11px 0 var(--ink);
+}
+body .cover-gallery button::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -3px;
+  left: 50%;
+  width: 84px;
+  height: 20px;
+  margin-left: -42px;
+  background: var(--tape);
+  rotate: -4deg;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+body .cover-gallery button[aria-pressed="true"]::before {
+  opacity: 1;
+}
+body .cover-gallery span {
+  inset: auto auto 14px 14px;
+  max-width: calc(100% - 28px);
+  padding: 6px 10px;
+  border: 2px solid var(--ink);
+  background: #f4e4c9;
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink);
+  font: 600 12px/1.3 "IBM Plex Mono", Consolas, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  translate: 0 6px;
+  transition:
+    opacity 0.3s,
+    translate 0.4s var(--lift-ease);
+}
+body .cover-gallery button[aria-pressed="true"] span {
+  translate: 0 0;
+}
+@media (max-width: 700px) {
+  body .cover-gallery {
+    padding: 10px 10px 16px 4px;
+  }
+  body .cover-gallery button {
+    border-width: 2px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  body .cover-gallery span {
+    font-size: 11px;
+  }
+}
+
+body .month-chart {
+  padding: 4px 0 0;
+  background: transparent;
+  color: #302a26;
+}
+body .month-chart h4 {
+  font: 400 28px/1.15 Newsreader, Georgia, serif;
+}
+body .month-chart .series-key {
+  gap: 6px 18px;
+  margin: 10px 0 6px;
+  font: 600 12px/1.2 "IBM Plex Mono", Consolas, monospace;
+  letter-spacing: 0.02em;
+  color: var(--blue);
+}
+body .month-chart .series-key span {
+  color: var(--red);
+}
+body .month-chart svg text {
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  fill: #302a26;
+}
+body .month-chart svg path[stroke="#007579"],
+body .month-chart svg circle[fill="#007579"] {
+  stroke: var(--blue);
+}
+body .month-chart svg circle[fill="#007579"] {
+  fill: var(--blue);
+  stroke: none;
+}
+body .month-chart svg path[stroke="#ad4531"] {
+  stroke: var(--red);
+}
+body .month-chart svg circle[fill="#ad4531"] {
+  fill: var(--red);
+}
+body .month-chart svg line[stroke="#817970"] {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+body .month-chart output {
+  margin-top: 6px;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  border-left-width: 6px;
+  border-left-color: var(--blue);
+  background: #fbf6ec;
+  box-shadow: 4px 4px 0 var(--ink);
+  font: 16px/1.5 Newsreader, Georgia, serif;
+  color: #302a26;
+}
+body .month-chart output::first-line {
+  font-weight: 600;
+}
+
+body .model-map {
+  background: #fbf6ec;
+}
+body .model-node {
+  border: 1.5px solid #283e50;
+  box-shadow: 2px 2px 0 #283e50;
+}
+body .model-node:is(:hover, :focus-visible, .chosen) {
+  box-shadow: 3px 3px 0 #283e50;
+}
+body .model-node.chosen {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+body .model-scroll {
+  scrollbar-color: #283e50 #ece4d6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body .month-chart.drawn-pending svg path[stroke-width="3"] {
+    clip-path: inset(0 100% 0 0);
+  }
+  body .month-chart svg path[stroke-width="3"] {
+    transition: clip-path 1.6s cubic-bezier(0.45, 0, 0.2, 1);
+  }
+  body .month-chart.drawn-pending svg circle,
+  body .month-chart.drawn-pending output {
+    opacity: 0;
+  }
+  body .month-chart svg circle {
+    transition: opacity 0.3s ease-out calc(var(--i, 0) * 55ms + 150ms);
+  }
+  body .month-chart output {
+    transition: opacity 0.5s ease-out 1.5s;
+  }
+  body .model-map.lit-pending .model-node {
+    opacity: 0;
+    scale: 0.6;
+  }
+  body .model-map.lit-pending > svg {
+    opacity: 0;
+  }
+  body .model-map .model-node {
+    transition:
+      transform 0.18s,
+      box-shadow 0.18s,
+      opacity 0.35s ease-out calc(var(--i, 0) * 45ms),
+      scale 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) calc(var(--i, 0) * 45ms);
+  }
+  body .model-map > svg {
+    transition: opacity 0.8s ease-out 0.4s;
   }
 }
 

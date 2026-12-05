@@ -282,7 +282,9 @@
         cs.boxShadow !== "none" ||
         parseFloat(cs.borderTopWidth) > 0;
       const grow = cs.boxShadow !== "none" ? 10 : 0;
-      if (text || graphic || boxed) out.push({ x: r.left - base.left, y: r.top - base.top, w: r.width + grow, h: r.height + grow });
+      const rise = el.closest(".cover-gallery") ? 16 : 0;
+      if (text || graphic || boxed)
+        out.push({ x: r.left - base.left, y: r.top - base.top - rise, w: r.width + grow, h: r.height + grow + rise });
     }
     return out;
   }
@@ -418,6 +420,7 @@
       ".chapter .manuscript > *:not(.tablewrap):not(.back)",
       ".chapter .tablewrap tr",
       ".chapter .back",
+      ".cover-gallery > button",
     ].join(",");
     const items = [...document.querySelectorAll(blocks)];
     for (const el of items) el.classList.add("pop");
@@ -528,6 +531,34 @@
     }
   }
 
+  function newParts() {
+    if (still) return;
+    const once = (el, fn, margin = "0px 0px -15% 0px") => {
+      const watch = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          watch.disconnect();
+          fn();
+        },
+        { rootMargin: margin },
+      );
+      watch.observe(el);
+    };
+    const month = document.querySelector(".month-chart");
+    if (month) {
+      month.classList.add("drawn-pending");
+      const dots = [...month.querySelectorAll("svg circle")];
+      dots.forEach((dot, i) => dot.style.setProperty("--i", Math.floor(i / 2)));
+      once(month, () => requestAnimationFrame(() => month.classList.remove("drawn-pending")));
+    }
+    const map = document.querySelector(".model-map");
+    if (map) {
+      map.classList.add("lit-pending");
+      map.querySelectorAll(".model-node").forEach((node, i) => node.style.setProperty("--i", i));
+      once(map, () => requestAnimationFrame(() => map.classList.remove("lit-pending")));
+    }
+  }
+
   function progress() {
     const bar = document.createElement("div");
     bar.className = "read-progress";
@@ -552,6 +583,7 @@
   bling();
   if (still) return;
   countUp();
+  newParts();
   popUp();
   if (root.classList.contains("intro")) intro().catch(open);
 })();
