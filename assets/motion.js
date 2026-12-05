@@ -240,7 +240,7 @@
 
   function progress() {
     const bar = document.createElement("div");
-    bar.className = "reading";
+    bar.className = "read-progress";
     bar.setAttribute("aria-hidden", "true");
     document.body.append(bar);
     const set = () => {

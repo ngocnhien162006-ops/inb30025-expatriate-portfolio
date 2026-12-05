@@ -83,7 +83,7 @@ html.opened .cover-field header figure > svg {
   }
 }
 
-.reading {
+.read-progress {
   position: fixed;
   inset: 0 0 auto;
   height: 3px;
