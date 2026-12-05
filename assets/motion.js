@@ -473,7 +473,7 @@
     const legend = document.createElement("div");
     legend.className = "chart-key";
     legend.setAttribute("aria-hidden", "true");
-    legend.innerHTML = '<span class="key-jp">Japan</span><span class="key-nl">Netherlands</span><span class="key-sg">Singapore</span>';
+    legend.innerHTML = '<span class="key-jp">Japan</span><span class="key-nl">Netherlands</span><span class="key-sg">SG · Singapore</span>';
     intro?.after(legend);
     const rows = [...figure.querySelectorAll(".row")];
     for (const row of rows) {

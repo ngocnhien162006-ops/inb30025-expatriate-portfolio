@@ -210,9 +210,10 @@ figure.chart .chart-key {
 }
 .chart-key .key-sg::before {
   width: 0;
-  height: 14px;
+  height: 16px;
   border: 0;
   border-left: 2px dashed var(--ink);
+  background: none;
 }
 figure.chart .bar {
   grid-template-columns: 96px 1fr 40px;
@@ -228,11 +229,7 @@ figure.chart .bar .sg {
 figure.chart .bar::before {
   content: "";
   height: 14px;
-  background:
-    linear-gradient(90deg, transparent calc(25% - 1px), rgba(43, 36, 33, 0.16) 0 25%, transparent 0) 0 0 / 100% 100%,
-    linear-gradient(90deg, transparent calc(50% - 1px), rgba(43, 36, 33, 0.16) 0 50%, transparent 0) 0 0 / 100% 100%,
-    linear-gradient(90deg, transparent calc(75% - 1px), rgba(43, 36, 33, 0.16) 0 75%, transparent 0) 0 0 / 100% 100%,
-    #ece4d6;
+  background: #ece4d6;
   border: 1px solid rgba(43, 36, 33, 0.25);
 }
 figure.chart .bar i {
@@ -241,6 +238,7 @@ figure.chart .bar i {
   box-sizing: border-box;
   height: 14px;
   border: 1.5px solid var(--ink);
+  max-width: calc(100% - 2px);
   box-shadow: 2px 2px 0 var(--ink);
   transform-origin: 0 50%;
 }
@@ -265,11 +263,12 @@ figure.chart .bar .sg-top::before {
   left: -1px;
   translate: -50% -1px;
   padding: 1px 4px;
-  font: 700 9px/1.2 "IBM Plex Mono", Consolas, monospace;
+  font: 700 10px/1.2 "IBM Plex Mono", Consolas, monospace;
   letter-spacing: 0.04em;
   white-space: nowrap;
-  color: #fbf6ec;
-  background: var(--ink);
+  color: var(--ink);
+  background: #fbf6ec;
+  border: 1px solid var(--ink);
 }
 figure.chart .bar .num {
   justify-self: end;
@@ -285,6 +284,11 @@ figure.chart .bar[aria-pressed="true"] i {
 }
 figure.chart .row h4 {
   margin-bottom: 14px;
+  line-height: 1.2;
+}
+figure.chart .row > small {
+  display: block;
+  margin-top: 6px;
 }
 @media (max-width: 560px) {
   figure.chart .bar {
@@ -305,7 +309,7 @@ figure.chart .row h4 {
   }
   figure.chart .row.pop .bar .sg {
     opacity: 0;
-    transition: opacity 0.4s ease-out calc(var(--pop-delay, 0ms) + 900ms);
+    transition: opacity 0.4s ease-out calc(var(--pop-delay, 0ms) + 1150ms);
   }
   figure.chart .row.pop.shown .bar .sg {
     opacity: 1;
