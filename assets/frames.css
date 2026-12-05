@@ -1,0 +1,181 @@
+:root {
+  --ink: #2b2421;
+  --shadow: 6px;
+  --tape: rgba(164, 201, 208, 0.78);
+  --lift-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cover-field,
+.chapter:is(#pre-departure, #gestation) {
+  --ink: #17040a;
+}
+
+section.stats,
+section.details,
+.cover-field header figure,
+.chapter figure.chart,
+.chapter figure.forest,
+.chapter figure.plate,
+.chapter aside.index,
+.chapter .manuscript,
+.chapter .tablewrap {
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow) var(--shadow) 0 var(--ink);
+}
+section.stats,
+section.details,
+.chapter figure.chart,
+.chapter figure.plate,
+.chapter .manuscript {
+  position: relative;
+}
+section.stats {
+  border-bottom-width: 1px;
+}
+section.details {
+  border-top-width: 1px;
+}
+section.details > div {
+  border-color: var(--ink);
+}
+.chapter figure.chart {
+  border-width: 3px;
+}
+.chapter aside.index {
+  border-top: 4px solid #993e48;
+}
+
+.chapter > .folder-tab {
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  box-shadow: 4px -3px 0 var(--ink);
+}
+
+.cover-field header figure::before,
+.chapter figure.forest::before,
+.chapter figure.chart::before,
+.chapter figure.plate::before,
+.chapter .manuscript::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: -13px;
+  left: 50%;
+  width: 104px;
+  height: 24px;
+  margin-left: -52px;
+  background: var(--tape);
+  rotate: -3deg;
+  pointer-events: none;
+}
+.cover-field header figure::before {
+  left: 14%;
+  rotate: -7deg;
+}
+.chapter figure.forest::before {
+  left: 18%;
+  rotate: -6deg;
+}
+.chapter figure.plate:nth-of-type(even)::before {
+  left: 78%;
+  rotate: 4deg;
+}
+.chapter .manuscript::before {
+  left: 86%;
+  rotate: 5deg;
+}
+
+section.stats::after,
+.chapter figure.chart::after,
+.chapter aside.index::after {
+  content: "\2726";
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 10px;
+  font:
+    400 16px/1 Newsreader,
+    Georgia,
+    serif;
+  color: var(--ink);
+  pointer-events: none;
+}
+section.stats::after {
+  color: #812b36;
+}
+.chapter figure.chart::after {
+  top: auto;
+  bottom: 8px;
+}
+
+.chapter button.zoom,
+.chapter .plate button {
+  position: relative;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+@media (max-width: 800px) {
+  .chapter aside.index {
+    position: relative;
+    top: auto;
+  }
+  .chapter .tablewrap {
+    max-width: calc(100% - var(--shadow) - 2px);
+  }
+}
+@media (max-width: 560px) {
+  :root {
+    --shadow: 4px;
+  }
+  .chapter figure.chart::before,
+  .chapter figure.plate::before,
+  .chapter figure.forest::before,
+  .chapter .manuscript::before,
+  .cover-field header figure::before {
+    width: 64px;
+    height: 18px;
+    margin-left: -32px;
+    top: -10px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chapter figure.chart {
+    transition:
+      top 0.25s var(--lift-ease),
+      left 0.25s var(--lift-ease),
+      box-shadow 0.25s var(--lift-ease);
+  }
+  .chapter figure.forest,
+  .chapter figure.plate,
+  .chapter button.zoom,
+  .chapter .plate button {
+    transition:
+      opacity 0.6s var(--lift-ease) var(--pop-delay, 0ms),
+      translate 0.7s var(--lift-ease) var(--pop-delay, 0ms),
+      top 0.25s var(--lift-ease),
+      left 0.25s var(--lift-ease),
+      box-shadow 0.25s var(--lift-ease);
+  }
+  .chapter button.zoom:active,
+  .chapter .plate button:active {
+    top: 2px;
+    left: 2px;
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .chapter figure.chart:hover,
+  .chapter figure.forest:hover,
+  .chapter figure.plate:hover {
+    top: -3px;
+    left: -3px;
+    box-shadow: calc(var(--shadow) + 3px) calc(var(--shadow) + 3px) 0 var(--ink);
+  }
+  .chapter button.zoom:hover,
+  .chapter .plate button:hover {
+    top: -1px;
+    left: -1px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+}
