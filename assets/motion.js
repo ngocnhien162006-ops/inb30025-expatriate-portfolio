@@ -1,158 +1,252 @@
 (() => {
   const root = document.documentElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const CREAM = "#f4e4c9";
 
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const clamp = (v) => Math.min(1, Math.max(0, v));
 
-  function gridShape(draw, w, h, gap, shade) {
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    const g = c.getContext("2d");
-    g.fillStyle = "#000";
-    g.strokeStyle = "#000";
-    const box = draw(g, w, h);
-    const data = g.getImageData(0, 0, w, h).data;
-    const ox = (w % gap) / 2 + gap / 2, oy = (h % gap) / 2 + gap / 2;
-    const points = [];
-    for (let y = oy; y < h; y += gap)
-      for (let x = ox; x < w; x += gap)
-        if (data[(Math.round(y) * w + Math.round(x)) * 4 + 3] > 128) points.push({ x, y, s: shade(x, y, box) });
-    return points;
-  }
+  const SHAPES = {
+    sun: {
+      outlines: ["M50 18A32 32 0 1 1 49.99 18Z"],
+      lines: [],
+      disc: { cx: 50, cy: 50, r: 32 },
+    },
+    route: {
+      outlines: [],
+      lines: ["M82 60Q58 18 20 46"],
+      marks: [[82, 60, 2.2], [20, 46, 1.4]],
+    },
+    tulip: {
+      outlines: [
+        "M36 24C39 28 41 30 43 31C45 26 47 21 50 18C53 21 55 26 57 31C59 30 61 28 64 24C67 36 66 50 58 57C54 60 46 60 42 57C34 50 33 36 36 24Z",
+        "M49 84C40 81 33 74 31 64C39 67 46 73 49 84Z",
+      ],
+      lines: ["M50 59.5C51 70 49 81 50 93"],
+    },
+  };
 
-  function sun(g, w, h) {
-    const r = Math.min(w, h) * 0.21;
-    g.beginPath();
-    g.arc(w / 2, h / 2, r, 0, Math.PI * 2);
-    g.fill();
-    return { cx: w / 2, cy: h / 2, r };
-  }
-  const sunShade = (x, y, b) => 1 - 0.55 * Math.pow(Math.hypot(x - b.cx, y - b.cy) / b.r, 2);
+  function stipple(shape, w, h, gap, measure) {
+    const size = w < h ? Math.min(w * 0.82, h * 0.5) : Math.min(w, h) * 0.62;
+    const k = size / 100;
+    const ox = w / 2 - size / 2, oy = h / 2 - size / 2;
+    const edge = (gap * 0.8) / k, inner = (gap * 1.5) / k, sparse = (gap * 1.6) / k;
+    const stroke = [], fill = [];
+    const near = new Map();
+    const key = (x, y) => Math.floor(x / inner) + "," + Math.floor(y / inner);
+    const remember = (x, y) => {
+      const id = key(x, y);
+      if (!near.has(id)) near.set(id, []);
+      near.get(id).push([x, y]);
+    };
+    const crowded = (x, y, d) => {
+      const cx = Math.floor(x / inner), cy = Math.floor(y / inner);
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++)
+          for (const [px, py] of near.get(cx + i + "," + (cy + j)) || []) if ((px - x) ** 2 + (py - y) ** 2 < d * d) return true;
+      return false;
+    };
+    const screen = (x, y, s) => ({ x: ox + x * k, y: oy + y * k, s });
 
-  function route(g, w, h) {
-    const s = Math.min(w, h);
-    const ax = w / 2 + s * 0.4, ay = h / 2 + s * 0.06;
-    const bx = w / 2 - s * 0.4, by = h / 2 + s * 0.02;
-    g.lineWidth = s * 0.022;
-    g.lineCap = "round";
-    g.beginPath();
-    g.moveTo(ax, ay);
-    g.quadraticCurveTo(w / 2, h / 2 - s * 0.42, bx, by);
-    g.stroke();
-    for (const [x, y, k] of [[ax, ay, 0.06], [bx, by, 0.045]]) {
-      g.beginPath();
-      g.arc(x, y, s * k, 0, Math.PI * 2);
-      g.fill();
+    const marks = shape.marks || [];
+    if (marks[0]) {
+      stroke.push(screen(...marks[0]));
+      remember(marks[0][0], marks[0][1]);
     }
-    return { ax, bx };
-  }
-  const routeShade = (x, y, b) => 0.55 + 0.45 * ((x - b.bx) / (b.ax - b.bx));
+    for (const [d, closed] of [...shape.outlines.map((d) => [d, true]), ...shape.lines.map((d) => [d, false])]) {
+      measure.setAttribute("d", d);
+      const length = measure.getTotalLength();
+      const n = Math.max(3, Math.round(length / (closed ? edge : sparse)));
+      for (let i = 0; i < (closed ? n : n + 1); i++) {
+        const p = measure.getPointAtLength((length * i) / n);
+        if (crowded(p.x, p.y, (closed ? edge : sparse) * 0.7)) continue;
+        remember(p.x, p.y);
+        stroke.push(screen(p.x, p.y, 1));
+      }
+    }
+    for (const m of marks.slice(1)) stroke.push(screen(...m));
 
-  function tulip(g, w, h) {
-    const s = Math.min(w, h) * 0.55;
-    const top = h / 2 - s * 0.42, bottom = h / 2 + s * 0.45;
-    g.save();
-    g.translate(w / 2, h / 2 - s * 0.08);
-    g.scale(s / 100, s / 100);
-    g.beginPath();
-    g.moveTo(-25, -22);
-    g.quadraticCurveTo(-31, 18, 0, 27);
-    g.quadraticCurveTo(31, 18, 25, -22);
-    g.lineTo(13, -7);
-    g.lineTo(0, -34);
-    g.lineTo(-13, -7);
-    g.closePath();
-    g.fill();
-    g.lineWidth = 5;
-    g.beginPath();
-    g.moveTo(0, 25);
-    g.quadraticCurveTo(3, 52, -1, 78);
-    g.stroke();
-    g.beginPath();
-    g.moveTo(0, 72);
-    g.quadraticCurveTo(-32, 54, -32, 30);
-    g.quadraticCurveTo(-10, 44, 0, 62);
-    g.fill();
-    g.restore();
-    return { top, bottom };
+    if (shape.disc) {
+      const { cx, cy, r } = shape.disc;
+      const count = Math.round(((Math.PI * (r * 0.9) ** 2) / (inner * inner)) * 1.1);
+      for (let i = 0; i < count; i++) {
+        const rr = r * 0.88 * Math.sqrt((i + 0.5) / count), th = i * 2.39996;
+        fill.push(screen(cx + Math.cos(th) * rr, cy + Math.sin(th) * rr, 0.42 + 0.4 * (1 - rr / r)));
+      }
+    } else {
+      const pen = document.createElement("canvas").getContext("2d");
+      for (const d of shape.outlines) {
+        const area = new Path2D(d);
+        measure.setAttribute("d", d);
+        const box = measure.getBBox();
+        const tries = Math.round(((box.width * box.height) / (inner * inner)) * 14);
+        for (let t = 0; t < tries; t++) {
+          const x = box.x + Math.random() * box.width, y = box.y + Math.random() * box.height;
+          if (!pen.isPointInPath(area, x, y) || crowded(x, y, inner)) continue;
+          remember(x, y);
+          fill.push(screen(x, y, 0.42 + Math.random() * 0.12));
+        }
+      }
+    }
+    return { stroke, fill };
   }
-  const tulipShade = (x, y, b) => 1 - 0.45 * ((y - b.top) / (b.bottom - b.top));
 
   function ring(cx, cy, r, gap) {
-    const count = Math.max(60, Math.round((Math.PI * 2 * r) / (gap * 0.95)));
-    return Array.from({ length: count }, (_, i) => {
+    const count = Math.max(60, Math.round((Math.PI * 2 * r) / (gap * 0.8)));
+    const stroke = Array.from({ length: count }, (_, i) => {
       const a = (i / count) * Math.PI * 2 - Math.PI / 2;
-      return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, s: 0.85 };
+      return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, s: 1 };
     });
-  }
-
-  function byAngle(points, w, h) {
-    return points
-      .map((p) => ({ ...p, a: Math.atan2(p.y - h / 2, p.x - w / 2), d: Math.hypot(p.x - w / 2, p.y - h / 2) }))
-      .sort((p, q) => p.a - q.a || p.d - q.d);
+    return { stroke, fill: [] };
   }
 
   function globeTarget(w, h) {
-    const svg = document.querySelector("#cover header figure > svg");
-    const box = svg && svg.getBoundingClientRect();
-    if (!box || !box.width || box.bottom < 0 || box.top > h) return [w / 2, h / 2, Math.min(w, h) * 0.25];
-    const k = box.width / 500;
-    return [box.left + 250 * k, box.top + 205 * k, 189 * k];
+    const c = document.querySelector('#cover header figure > svg circle[r="189"]');
+    const b = c && c.getBoundingClientRect();
+    if (!b || !b.width || b.bottom < 0 || b.top > h) return [w / 2, h / 2, Math.min(w, h) * 0.25];
+    return [b.left + b.width / 2, b.top + b.height / 2, Math.min(b.width, b.height) / 2];
   }
 
-  function intro() {
+  function makeDust(count) {
+    return Array.from({ length: count }, () => ({
+      u: Math.random(),
+      v: Math.random(),
+      r: 0.45 + Math.pow(Math.random(), 3) * 0.85,
+      a: 0.28 + Math.random() * 0.35,
+      vx: (Math.random() - 0.5) * 0.000012,
+      vy: -(0.000004 + Math.random() * 0.000012),
+      ph: Math.random() * Math.PI * 2,
+      dx: 0,
+      dy: 0,
+    }));
+  }
+
+  function drawDust(g, dust, W, H, t, dt, mouse, oy = 0) {
+    g.fillStyle = CREAM;
+    for (const p of dust) {
+      p.u = (p.u + p.vx * dt + 1) % 1;
+      p.v = (p.v + p.vy * dt + 1) % 1;
+      let x = p.u * W + Math.sin(t * 0.00035 + p.ph) * 10;
+      let y = p.v * H - oy + Math.cos(t * 0.0003 + p.ph) * 8;
+      if (mouse) {
+        const ex = x - mouse[0], ey = y - mouse[1], d = Math.hypot(ex, ey);
+        if (d < 130 && d > 0) {
+          p.dx += (ex / d) * (1 - d / 130) * 1.4;
+          p.dy += (ey / d) * (1 - d / 130) * 1.4;
+        }
+      }
+      p.dx *= 0.94;
+      p.dy *= 0.94;
+      x += p.dx;
+      y += p.dy;
+      g.globalAlpha = p.a * (0.6 + 0.4 * Math.sin(t * 0.0008 + p.ph));
+      g.beginPath();
+      g.arc(x, y, p.r, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+
+  const view = { w: innerWidth, h: innerHeight };
+  const density = (area) => Math.round(Math.min(240, Math.max(80, area / 6000)));
+  const dust = makeDust(density(view.w * view.h));
+
+  function coverDrift() {
+    const field = document.querySelector(".cover-field");
+    if (!field) return;
+    const canvas = document.createElement("canvas");
+    canvas.className = "drift";
+    canvas.setAttribute("aria-hidden", "true");
+    field.prepend(canvas);
+    const g = canvas.getContext("2d");
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const top = field.getBoundingClientRect().top + scrollY;
+    let W = 0, H = 0, rest = [], frame = 0, last = 0, mouse = null, visible = true;
+    const size = () => {
+      W = field.clientWidth;
+      H = field.clientHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const below = Math.max(0, H - (view.h - top));
+      if (Math.abs(rest.length - density(W * below)) > 20) rest = below > 40 ? makeDust(density(W * below)) : [];
+    };
+    const loop = (now) => {
+      const dt = Math.min(64, now - (last || now));
+      last = now;
+      g.clearRect(0, 0, W, H);
+      drawDust(g, dust, W, view.h, now, dt, mouse, top);
+      if (rest.length) drawDust(g, rest, W, Math.max(0, H - (view.h - top)), now, dt, mouse, -(view.h - top));
+      frame = visible && !document.hidden ? requestAnimationFrame(loop) : 0;
+    };
+    const wake = () => {
+      if (!frame && visible && !document.hidden) {
+        last = 0;
+        frame = requestAnimationFrame(loop);
+      }
+    };
+    new ResizeObserver(size).observe(field);
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      wake();
+    }).observe(field);
+    document.addEventListener("visibilitychange", wake);
+    field.addEventListener("pointermove", (e) => {
+      const r = field.getBoundingClientRect();
+      mouse = [e.clientX - r.left, e.clientY - r.top];
+    }, { passive: true });
+    field.addEventListener("pointerleave", () => (mouse = null));
+    size();
+    wake();
+  }
+
+  function intro(done) {
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     if (!location.hash) scrollTo(0, 0);
 
     const field = document.querySelector(".cover-field");
-    const paper = getComputedStyle(field || document.body).backgroundColor;
-
     const veil = document.createElement("div");
     veil.className = "veil";
     veil.setAttribute("aria-hidden", "true");
-    veil.style.background = paper;
+    veil.style.background = getComputedStyle(field || document.body).backgroundColor;
     veil.innerHTML =
-      '<canvas></canvas><p class="veil-file">Case file INB30025 <span>Reina Mori</span></p>' +
+      '<canvas></canvas><svg class="veil-measure" width="0" height="0"><path/></svg>' +
+      '<p class="veil-file">Case file INB30025 <span>Reina Mori</span></p>' +
       '<p class="veil-step"><b>01</b><span></span></p><p class="veil-skip">Click to skip</p>';
     document.body.append(veil);
+    const measure = veil.querySelector(".veil-measure path");
 
     const canvas = veil.querySelector("canvas");
     const g = canvas.getContext("2d");
     const dpr = Math.min(2, devicePixelRatio || 1);
-    const w = innerWidth, h = innerHeight;
+    const { w, h } = view;
     canvas.width = w * dpr;
     canvas.height = h * dpr;
     g.scale(dpr, dpr);
 
-    const gap = Math.max(8, Math.min(13, Math.round(Math.min(w, h) / 64)));
-    const dotMax = gap * 0.36;
+    const gap = Math.max(7, Math.min(11, Math.round(Math.min(w, h) / 80)));
+    const dotMax = Math.max(1.9, gap * 0.22);
     const shapes = [
-      { at: 0, label: "Tokyo, Japan", points: byAngle(gridShape(sun, w, h, gap, sunShade), w, h) },
-      { at: 1300, label: "9,300 km west", points: byAngle(gridShape(route, w, h, gap, routeShade), w, h) },
-      { at: 2850, label: "Almere, the Netherlands", points: byAngle(gridShape(tulip, w, h, gap, tulipShade), w, h) },
-      { at: 4400, label: "Between Tokyo and Almere", points: null },
+      { at: 0, label: "Tokyo, Japan", make: () => stipple(SHAPES.sun, w, h, gap, measure) },
+      { at: 1600, label: "9,300 km west", make: () => stipple(SHAPES.route, w, h, gap, measure) },
+      { at: 3200, label: "Almere, the Netherlands", make: () => stipple(SHAPES.tulip, w, h, gap, measure) },
+      { at: 4800, label: "Between Tokyo and Almere", make: () => ring(...globeTarget(w, h), gap) },
     ];
-    const end = 5800;
-    const total = Math.max(...shapes.filter((s) => s.points).map((s) => s.points.length));
+    const end = 6100, fade = 380, grow = 420;
+    for (const s of shapes.slice(0, 3)) s.dots = plan(s.make());
 
-    const plans = [];
-    const step = veil.querySelector(".veil-step");
-    let shown = -1, mouse = null, frame, start = performance.now();
-
-    function plan(i) {
-      const shape = shapes[i];
-      if (!shape.points) shape.points = byAngle(ring(...globeTarget(w, h), gap), w, h);
-      const k = shape.points.length;
-      plans[i] = Array.from({ length: total }, (_, n) => {
-        const slot = Math.floor((n * k) / total);
-        const lead = n === 0 || Math.floor(((n - 1) * k) / total) !== slot;
-        const p = shape.points[slot];
-        const wait = i === 0 ? (Math.hypot(p.x - w / 2, p.y - h / 2) / (Math.min(w, h) * 0.21)) * 420 : (n / total) * 300;
-        return { x: p.x, y: p.y, r: lead ? dotMax * Math.max(0.25, p.s) : 0, wait };
-      });
-      return plans[i];
+    function plan({ stroke, fill }) {
+      const out = stroke.map((p, i) => ({ ...p, wait: 60 + (i / Math.max(1, stroke.length - 1)) * 520 }));
+      for (const p of fill) out.push({ ...p, wait: 420 + Math.random() * 320 });
+      for (const p of out) {
+        p.jx = (Math.random() - 0.5) * 12;
+        p.jy = (Math.random() - 0.5) * 12;
+      }
+      return out;
     }
+
+    const step = veil.querySelector(".veil-step");
+    let shown = -1, mouse = null, frame, leaving = false, start = performance.now(), last = start;
 
     function label(i) {
       shown = i;
@@ -163,56 +257,66 @@
       step.classList.add("swap");
     }
 
-    function draw(now) {
-      const t = now - start;
-      let i = 0;
-      while (i < shapes.length - 1 && t >= shapes[i + 1].at) i++;
-      if (i !== shown) label(i);
-      const to = plans[i] || plan(i);
-      const from = i > 0 ? plans[i - 1] || plan(i - 1) : null;
-      const local = t - shapes[i].at;
-      const dur = i === 0 ? 700 : 900;
-      g.clearRect(0, 0, w, h);
-      g.fillStyle = "#f4e4c9";
-      g.beginPath();
-      for (let n = 0; n < total; n++) {
-        const b = to[n], a = from ? from[n] : { x: b.x, y: b.y, r: 0 };
-        const p = ease(Math.min(1, Math.max(0, (local - b.wait) / dur)));
-        const x = a.x + (b.x - a.x) * p, y = a.y + (b.y - a.y) * p;
-        let r = a.r + (b.r - a.r) * p;
-        if (mouse && r > 0) {
-          const near = Math.hypot(x - mouse[0], y - mouse[1]);
-          if (near < 110) r *= 1 + 0.9 * (1 - near / 110);
+    function paint(shape, t, out) {
+      if (!shape.dots) shape.dots = plan(shape.make());
+      const local = t - shape.at;
+      const gone = out === null ? 0 : clamp((t - out) / fade);
+      if (gone >= 1) return;
+      for (const d of shape.dots) {
+        const p = ease(clamp((local - d.wait) / grow));
+        if (p <= 0) continue;
+        const x = d.x + d.jx * gone, y = d.y + d.jy * gone + (1 - p) * 3;
+        let r = dotMax * d.s * p * (1 - gone);
+        if (mouse) {
+          const m = Math.hypot(x - mouse[0], y - mouse[1]);
+          if (m < 110) r *= 1 + 0.8 * (1 - m / 110);
         }
         if (r < 0.2) continue;
         g.moveTo(x + r, y);
         g.arc(x, y, r, 0, Math.PI * 2);
       }
+    }
+
+    function draw(now) {
+      const t = now - start;
+      const dt = Math.min(64, now - last);
+      last = now;
+      let i = 0;
+      while (i < shapes.length - 1 && t >= shapes[i + 1].at) i++;
+      if (i !== shown && !leaving) label(i);
+      g.clearRect(0, 0, w, h);
+      if (!leaving) drawDust(g, dust, w, h, now, dt, mouse);
+      g.fillStyle = CREAM;
+      g.beginPath();
+      if (i > 0) paint(shapes[i - 1], t, shapes[i].at);
+      paint(shapes[i], t, null);
       g.fill();
-      if (t >= end) return finish();
+      if (t >= end && !leaving) finish();
       frame = requestAnimationFrame(draw);
     }
 
     function finish() {
-      if (veil.classList.contains("lift")) return;
-      cancelAnimationFrame(frame);
+      if (leaving) return;
+      leaving = true;
       veil.classList.add("lift");
       root.classList.remove("intro");
       root.classList.add("opened");
       if (typeof window.startFlight === "function") window.startFlight();
-      sessionStorage.setItem("case-opened", "1");
-      setTimeout(() => veil.remove(), 900);
-      removeEventListener("keydown", skip);
-    }
-
-    function skip() {
-      finish();
+      try {
+        sessionStorage.setItem("case-opened", "1");
+      } catch (_) {}
+      removeEventListener("keydown", finish);
+      setTimeout(() => {
+        cancelAnimationFrame(frame);
+        veil.remove();
+      }, 900);
+      done();
     }
 
     veil.addEventListener("pointermove", (e) => (mouse = [e.clientX, e.clientY]));
     veil.addEventListener("pointerleave", () => (mouse = null));
-    veil.addEventListener("click", skip);
-    addEventListener("keydown", skip);
+    veil.addEventListener("click", finish);
+    addEventListener("keydown", finish);
     addEventListener("resize", () => shown < shapes.length - 1 && finish(), { once: true });
     frame = requestAnimationFrame(draw);
   }
@@ -276,10 +380,21 @@
     }
   }
 
-  if (!still) {
-    countUp();
-    splitHeadings();
+  function open() {
+    root.classList.remove("intro");
+    root.classList.add("opened");
+    document.querySelector(".veil")?.remove();
   }
+
   progress();
-  if (root.classList.contains("intro")) intro();
+  if (still) return;
+  countUp();
+  splitHeadings();
+  if (!root.classList.contains("intro")) return coverDrift();
+  try {
+    intro(coverDrift);
+  } catch (_) {
+    open();
+    coverDrift();
+  }
 })();

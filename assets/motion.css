@@ -1,6 +1,12 @@
 html.intro nav,
 html.intro main {
   visibility: hidden;
+  animation: intro-failsafe 0s 9s forwards;
+}
+@keyframes intro-failsafe {
+  to {
+    visibility: visible;
+  }
 }
 html.intro main *,
 html.intro nav * {
@@ -172,4 +178,28 @@ html.opened .cover-field header figure > svg {
 }
 .chapter .folder-tab {
   letter-spacing: -0.02em;
+}
+
+.veil-measure {
+  position: absolute;
+  visibility: hidden;
+}
+.cover-field > .drift {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+@media (max-width: 560px) {
+  .veil-step {
+    bottom: calc(clamp(18px, 4vh, 36px) + 22px);
+  }
+  .veil-skip {
+    left: clamp(18px, 4vw, 48px);
+    right: auto;
+    font-size: 10px !important;
+  }
 }
