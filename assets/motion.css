@@ -1,0 +1,173 @@
+html.intro nav,
+html.intro main {
+  visibility: hidden;
+}
+html.intro main *,
+html.intro nav * {
+  animation-play-state: paused !important;
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #f6f0e5;
+  cursor: crosshair;
+  transition: opacity 0.75s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.veil canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.veil.lift {
+  opacity: 0;
+  pointer-events: none;
+}
+.veil p {
+  position: absolute;
+  margin: 0;
+  font: 500 12px/1.4 "IBM Plex Mono", Consolas, monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #54242a;
+}
+.veil-file {
+  top: clamp(18px, 4vh, 36px);
+  left: clamp(18px, 4vw, 48px);
+}
+.veil-file span {
+  color: #8f7965;
+}
+.veil-step {
+  bottom: clamp(18px, 4vh, 36px);
+  left: clamp(18px, 4vw, 48px);
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+}
+.veil-step b {
+  font: italic 400 34px/1 Newsreader, Georgia, serif;
+  letter-spacing: 0;
+  color: #812b36;
+  text-transform: none;
+}
+.veil-step.swap span {
+  animation: type-in 0.5s steps(14, end) both;
+}
+.veil-skip {
+  bottom: clamp(18px, 4vh, 36px);
+  right: clamp(18px, 4vw, 48px);
+  color: #8f7965 !important;
+}
+@keyframes type-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+html.intro .cover-field header figure,
+html.opened .cover-field header figure {
+  animation: none !important;
+}
+html.opened .cover-field header figure > svg {
+  animation: globe-in 0.9s ease-out both;
+}
+@keyframes globe-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.reading {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 3px;
+  z-index: 6;
+  pointer-events: none;
+  background: #812b36;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--read, 0));
+}
+
+.stats strong {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chapter .folder-tab .word {
+    display: inline-block;
+  }
+  .chapter .folder-tab.in-view .word {
+    animation: word-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i) * 55ms);
+  }
+  @keyframes word-rise {
+    from {
+      opacity: 0;
+      transform: translateY(0.45em) rotate(2deg);
+      filter: blur(3px);
+    }
+  }
+
+  .chapter .plate.in-view,
+  .chapter .forest.in-view,
+  .chapter .exhibit.in-view {
+    animation: ink-wipe 1.1s cubic-bezier(0.65, 0, 0.25, 1) both;
+  }
+  @keyframes ink-wipe {
+    from {
+      clip-path: inset(0 0 100% 0);
+      transform: translateY(16px);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  .chapter > p:first-of-type.in-view::first-letter {
+    animation: drop 0.9s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  @keyframes drop {
+    from {
+      color: transparent;
+    }
+  }
+
+  nav a {
+    position: relative;
+  }
+  nav a::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 4px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: 100% 50%;
+    transition: transform 0.35s cubic-bezier(0.6, 0, 0.2, 1);
+  }
+  nav a:hover::after {
+    transform: scaleX(1);
+    transform-origin: 0 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil {
+    display: none;
+  }
+}
+
+#sources .folder-tab {
+  color: #fff2db;
+}
+.chapter .folder-tab {
+  letter-spacing: -0.02em;
+}
