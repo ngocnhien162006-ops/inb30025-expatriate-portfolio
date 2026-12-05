@@ -531,6 +531,32 @@
     }
   }
 
+  function letGo() {
+    const map = document.querySelector(".model-map");
+    if (!map) return;
+    let was = null;
+    const clear = () => {
+      const chosen = map.querySelector(".model-node.chosen");
+      if (!chosen) return;
+      chosen.classList.remove("chosen");
+      if (document.activeElement === chosen) chosen.blur();
+    };
+    map.addEventListener("pointerdown", (e) => {
+      was = e.target.closest(".model-node.chosen");
+    }, true);
+    map.addEventListener("click", (e) => {
+      const node = e.target.closest(".model-node");
+      if (node && node === was) clear();
+      was = null;
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!e.target.closest(".model-node")) clear();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") clear();
+    });
+  }
+
   function newParts() {
     if (still) return;
     const once = (el, fn, margin = "0px 0px -15% 0px") => {
@@ -580,6 +606,7 @@
 
   progress();
   chart();
+  letGo();
   bling();
   if (still) return;
   countUp();
