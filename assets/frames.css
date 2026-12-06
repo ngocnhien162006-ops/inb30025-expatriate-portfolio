@@ -14,6 +14,7 @@ section.details,
 .cover-field header figure,
 .chapter figure.chart,
 .chapter figure.forest,
+.chapter figure.meeting,
 .chapter figure.plate,
 .chapter aside.index,
 .chapter .manuscript,
@@ -52,6 +53,7 @@ section.details > div {
 
 .cover-field header figure::before,
 .chapter figure.forest::before,
+.chapter figure.meeting::before,
 .chapter figure.chart::before,
 .chapter figure.plate::before,
 .chapter .manuscript::before {
@@ -134,6 +136,7 @@ section.stats::after {
   .chapter figure.chart::before,
   .chapter figure.plate::before,
   .chapter figure.forest::before,
+  .chapter figure.meeting::before,
   .chapter .manuscript::before,
   .cover-field header figure::before {
     width: 64px;
@@ -151,6 +154,7 @@ section.stats::after {
       box-shadow 0.25s var(--lift-ease);
   }
   .chapter figure.forest,
+  .chapter figure.meeting,
   .chapter figure.plate,
   .chapter button.zoom,
   .chapter .plate .inspect button {
@@ -171,6 +175,7 @@ section.stats::after {
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   .chapter figure.chart:hover,
   .chapter figure.forest:hover,
+  .chapter figure.meeting:hover,
   .chapter figure.plate:hover {
     top: -3px;
     left: -3px;
@@ -808,4 +813,36 @@ body .model-map .model-node[style*="left:8.857"] {
 #dossier .said dt,
 #dossier .plain-pair dt {
   margin-bottom: 8px;
+}
+
+body .chapter figure.meeting {
+  position: relative;
+  width: min(95%, 520px);
+  margin: 18px auto 24px;
+  padding: 9px;
+  background: #fff6e6;
+  transform: rotate(-1deg);
+}
+body .chapter figure.meeting img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+body .chapter figure.meeting figcaption {
+  display: block;
+  padding: 8px 3px 2px;
+  font: 600 11px/1.3 "IBM Plex Mono", Consolas, monospace;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.chapter figure.meeting::before {
+  left: 80%;
+  rotate: 5deg;
+}
+@media (max-width: 899px) {
+  body .chapter figure.meeting {
+    clear: both;
+  }
 }

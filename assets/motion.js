@@ -252,7 +252,7 @@
     dark: ["#f4e4c9", "#e0b35a", "#a4c9d0", "#f4e4c9"],
   };
   const FRAMED =
-    "section.stats, section.details, header figure, figure.chart, figure.forest, figure.plate, aside.index, .manuscript, .tablewrap";
+    "section.stats, section.details, header figure, figure.chart, figure.forest, figure.meeting, figure.plate, aside.index, .manuscript, .tablewrap";
 
   function seeded(n) {
     let x = (n * 2654435761) >>> 0 || 1;
