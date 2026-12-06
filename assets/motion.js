@@ -703,6 +703,60 @@
     }
   }
 
+  function profile() {
+    const card = document.querySelector("#dossier .passport");
+    if (!card) return;
+    const title = card.querySelector("h2");
+    if (title) {
+      title.innerHTML = 'Reina Mori<span class="who">Operational Excellence Director · Yokohama → Almere</span>';
+    }
+    const kicker = card.querySelector(":scope > small");
+    if (kicker) kicker.textContent = "INB30025 · Fictional case · Expatriate profile";
+    const photos = {
+      "Age and origin": ["origin", "Yokohama · Minato Mirai", "Yokohama’s Minato Mirai waterfront"],
+      Education: ["education", "TUMSAT · Shinagawa campus", "Tokyo University of Marine Science and Technology, Shinagawa campus"],
+      Career: ["career", "Quality on the line", "A drinks bottling and packing line"],
+      "Current assignment": ["assignment", "Almere · Weerwater", "Almere’s city centre across the Weerwater"],
+      Family: ["family", "Kenji’s drawing desk", "An illustrator’s desk with pens, ruler and sketch pad"],
+    };
+    const list = card.querySelector("dl");
+    if (!list) return;
+    let i = 0;
+    const plain = [];
+    for (const row of list.querySelectorAll(":scope > div")) {
+      const key = row.querySelector("dt")?.textContent.trim();
+      const photo = photos[key];
+      if (!photo) {
+        plain.push(row);
+        continue;
+      }
+      row.classList.add("with-photo", i % 2 ? "flip" : "keep");
+      row.style.setProperty("--i", i++);
+      const figure = document.createElement("figure");
+      figure.className = "snap";
+      figure.innerHTML = `<img src="assets/profile/${photo[0]}.webp" alt="${photo[2]}" loading="lazy" width="900" height="600"><figcaption>${photo[1]}</figcaption>`;
+      const text = document.createElement("div");
+      text.className = "said";
+      text.append(...row.childNodes);
+      row.append(figure, text);
+    }
+    if (plain.length) {
+      const pair = document.createElement("div");
+      pair.className = "plain-pair";
+      plain.forEach((row) => pair.append(row));
+      list.append(pair);
+    }
+    const credit = document.createElement("p");
+    credit.className = "credits";
+    credit.innerHTML =
+      'Photos: <a href="https://commons.wikimedia.org/wiki/File:Yokohama_M4837.jpg">Fg2</a> (public domain) · ' +
+      '<a href="https://commons.wikimedia.org/wiki/File:Administration_Building_-_Tokyo_University_of_Marine_Science_and_Technology_-_DSC00940.JPG">Daderot</a> (CC0) · ' +
+      '<a href="https://commons.wikimedia.org/wiki/File:Francis_Ford_Coppola_Winery_bottling_plant,_near_Geyserville,_2011.jpg">DimiTalen</a> (CC0) · ' +
+      '<a href="https://commons.wikimedia.org/wiki/File:Almere,_skyline_met_het_Weerwater_foto5_2014-03-09_16.08.jpg">Michielverbeek</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>) · ' +
+      '<a href="https://unsplash.com/photos/sketch-pad-and-coloring-pens-pvMVecxVoW0">KOBU Agency</a> (Unsplash)';
+    card.append(credit);
+  }
+
   function progress() {
     const bar = document.createElement("div");
     bar.className = "read-progress";
@@ -723,6 +777,7 @@
   }
 
   progress();
+  profile();
   chart();
   letGo();
   bling();
