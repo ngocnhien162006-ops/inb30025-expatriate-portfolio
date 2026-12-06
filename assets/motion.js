@@ -532,6 +532,41 @@
   }
 
   function letGo() {
+    const gallery = document.querySelector(".cover-gallery");
+    if (gallery) {
+      const cards = [...gallery.querySelectorAll("button")];
+      let open = null;
+      const close = () => {
+        for (const card of cards) card.setAttribute("aria-pressed", "false");
+        if (gallery.contains(document.activeElement)) document.activeElement.blur();
+      };
+      gallery.addEventListener("pointerdown", (e) => {
+        open = e.target.closest('button[aria-pressed="true"]');
+      }, true);
+      gallery.addEventListener("click", (e) => {
+        const card = e.target.closest("button");
+        if (card && card === open && e.detail > 0) close();
+        open = null;
+      });
+      gallery.addEventListener("pointerleave", (e) => {
+        if (e.pointerType === "mouse") close();
+      });
+      document.addEventListener("pointerdown", (e) => {
+        if (!gallery.contains(e.target)) close();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") close();
+      });
+    }
+    const globe = document.querySelector(".cover-field header figure");
+    if (globe) {
+      document.addEventListener("pointerdown", (e) => {
+        if (!globe.contains(e.target)) globe.classList.remove("engaged");
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") globe.classList.remove("engaged");
+      });
+    }
     const map = document.querySelector(".model-map");
     if (!map) return;
     let was = null;
