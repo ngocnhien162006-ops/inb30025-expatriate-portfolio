@@ -537,7 +537,10 @@
       const cards = [...gallery.querySelectorAll("button")];
       let open = null;
       const close = () => {
-        for (const card of cards) card.setAttribute("aria-pressed", "false");
+        for (const card of cards) {
+          card.setAttribute("aria-pressed", "false");
+          delete card.dataset.pinned;
+        }
         if (gallery.contains(document.activeElement)) document.activeElement.blur();
       };
       gallery.addEventListener("pointerdown", (e) => {
@@ -545,11 +548,21 @@
       }, true);
       gallery.addEventListener("click", (e) => {
         const card = e.target.closest("button");
-        if (card && card === open && e.detail > 0) close();
+        if (card && e.detail > 0) {
+          if (card === open && card.dataset.pinned) close();
+          else {
+            for (const c of cards) delete c.dataset.pinned;
+            card.dataset.pinned = "1";
+          }
+        }
         open = null;
       });
+      gallery.addEventListener("pointerenter", (e) => {
+        const pinned = gallery.querySelector("[data-pinned]");
+        if (pinned && e.target !== gallery && e.target !== pinned) e.stopPropagation();
+      }, true);
       gallery.addEventListener("pointerleave", (e) => {
-        if (e.pointerType === "mouse") close();
+        if (e.pointerType === "mouse" && !gallery.querySelector("[data-pinned]")) close();
       });
       document.addEventListener("pointerdown", (e) => {
         if (!gallery.contains(e.target)) close();
@@ -590,6 +603,73 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") clear();
     });
+  }
+
+  function slideshow() {
+    const gallery = document.querySelector(".cover-gallery");
+    if (!gallery) return;
+    const cards = [...gallery.querySelectorAll("button")];
+    const STEP = 3200;
+    const REST = 9000;
+    let seen = false;
+    let inside = false;
+    let heldUntil = 0;
+    let timer = 0;
+    const hold = (ms = REST) => {
+      heldUntil = performance.now() + ms;
+      schedule();
+    };
+    const paused = () =>
+      !seen || inside || document.hidden || !!gallery.querySelector("[data-pinned]") || root.classList.contains("intro") || gallery.contains(document.activeElement);
+    const advance = () => {
+      timer = 0;
+      if (paused()) return schedule();
+      const wait = heldUntil - performance.now();
+      if (wait > 0) return schedule(wait);
+      const at = cards.findIndex((c) => c.getAttribute("aria-pressed") === "true");
+      gallery.dataset.auto = "1";
+      cards[(at + 1) % cards.length].click();
+      setTimeout(() => delete gallery.dataset.auto, 1300);
+      schedule();
+    };
+    const schedule = (ms = STEP) => {
+      clearTimeout(timer);
+      timer = setTimeout(advance, ms);
+      gallery.classList.toggle("autoplay", !paused() && heldUntil <= performance.now());
+    };
+    new IntersectionObserver((entries) => {
+      seen = entries.some((e) => e.isIntersecting);
+      schedule();
+    }, { threshold: 0.5 }).observe(gallery);
+    gallery.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      inside = true;
+      schedule();
+    });
+    gallery.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      inside = false;
+      hold(1600);
+    });
+    gallery.addEventListener("pointerdown", () => hold(), true);
+    gallery.addEventListener("keydown", () => hold(), true);
+    gallery.addEventListener("focusout", () => hold());
+    gallery.addEventListener("scroll", () => {
+      if (!gallery.dataset.auto) hold();
+    }, { passive: true });
+    gallery.addEventListener("click", () => {
+      if (gallery.scrollWidth <= gallery.clientWidth) return;
+      setTimeout(() => {
+        const card = gallery.querySelector('button[aria-pressed="true"]');
+        if (!card) return;
+        const left = card.getBoundingClientRect().left - gallery.getBoundingClientRect().left + gallery.scrollLeft - 6;
+        gallery.dataset.auto = "1";
+        gallery.scrollTo({ left, behavior: "smooth" });
+        setTimeout(() => delete gallery.dataset.auto, 700);
+      }, 480);
+    });
+    document.addEventListener("visibilitychange", () => schedule());
+    new MutationObserver(() => schedule()).observe(root, { attributes: true, attributeFilter: ["class"] });
   }
 
   function newParts() {
@@ -645,6 +725,7 @@
   bling();
   if (still) return;
   countUp();
+  slideshow();
   newParts();
   popUp();
   if (root.classList.contains("intro")) intro().catch(open);
