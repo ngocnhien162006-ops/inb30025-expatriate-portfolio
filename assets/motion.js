@@ -605,71 +605,74 @@
     });
   }
 
-  function slideshow() {
+  function drift() {
     const gallery = document.querySelector(".cover-gallery");
     if (!gallery) return;
-    const cards = [...gallery.querySelectorAll("button")];
-    const STEP = 3200;
-    const REST = 9000;
+    const SPEED = 32;
+    gallery.scrollTo = () => {};
+    gallery.classList.add("drifting");
+    for (const card of gallery.querySelectorAll("button")) card.setAttribute("aria-pressed", "false");
     let seen = false;
     let inside = false;
     let heldUntil = 0;
-    let timer = 0;
-    const hold = (ms = REST) => {
-      heldUntil = performance.now() + ms;
-      schedule();
+    let pos = gallery.scrollLeft;
+    let last = 0;
+    const hold = (ms = 2500) => (heldUntil = Math.max(heldUntil, performance.now() + ms));
+    const paused = (now) =>
+      !seen ||
+      inside ||
+      document.hidden ||
+      root.classList.contains("intro") ||
+      now < heldUntil ||
+      !!gallery.querySelector('button[aria-pressed="true"]') ||
+      gallery.contains(document.activeElement);
+    const recycle = () => {
+      const first = gallery.firstElementChild;
+      const gap = parseFloat(getComputedStyle(gallery).columnGap) || 0;
+      const width = first.getBoundingClientRect().width + gap;
+      if (pos < width) return;
+      pos -= width;
+      gallery.append(first);
+      gallery.scrollLeft = pos;
     };
-    const paused = () =>
-      !seen || inside || document.hidden || !!gallery.querySelector("[data-pinned]") || root.classList.contains("intro") || gallery.contains(document.activeElement);
-    const advance = () => {
-      timer = 0;
-      if (paused()) return schedule();
-      const wait = heldUntil - performance.now();
-      if (wait > 0) return schedule(wait);
-      const at = cards.findIndex((c) => c.getAttribute("aria-pressed") === "true");
-      gallery.dataset.auto = "1";
-      cards[(at + 1) % cards.length].click();
-      setTimeout(() => delete gallery.dataset.auto, 1300);
-      schedule();
+    const tick = (now) => {
+      const dt = last ? Math.min(64, now - last) : 0;
+      last = now;
+      if (paused(now)) pos = gallery.scrollLeft;
+      else {
+        pos += (SPEED * dt) / 1000;
+        recycle();
+        gallery.scrollLeft = pos;
+      }
+      requestAnimationFrame(tick);
     };
-    const schedule = (ms = STEP) => {
-      clearTimeout(timer);
-      timer = setTimeout(advance, ms);
-      gallery.classList.toggle("autoplay", !paused() && heldUntil <= performance.now());
-    };
+    requestAnimationFrame(tick);
     new IntersectionObserver((entries) => {
       seen = entries.some((e) => e.isIntersecting);
-      schedule();
-    }, { threshold: 0.5 }).observe(gallery);
+    }).observe(gallery);
     gallery.addEventListener("pointerenter", (e) => {
-      if (e.pointerType !== "mouse") return;
-      inside = true;
-      schedule();
+      if (e.pointerType === "mouse") inside = true;
     });
     gallery.addEventListener("pointerleave", (e) => {
       if (e.pointerType !== "mouse") return;
       inside = false;
-      hold(1600);
+      hold(600);
     });
-    gallery.addEventListener("pointerdown", () => hold(), true);
-    gallery.addEventListener("keydown", () => hold(), true);
-    gallery.addEventListener("focusout", () => hold());
-    gallery.addEventListener("scroll", () => {
-      if (!gallery.dataset.auto) hold();
-    }, { passive: true });
-    gallery.addEventListener("click", () => {
-      if (gallery.scrollWidth <= gallery.clientWidth) return;
+    gallery.addEventListener("pointerdown", () => hold(3000), true);
+    gallery.addEventListener("touchmove", () => hold(3000), { passive: true });
+    gallery.addEventListener("wheel", () => hold(3000), { passive: true });
+    gallery.addEventListener("keydown", () => hold(3000), true);
+    gallery.addEventListener("focusin", (e) => {
+      const card = e.target.closest("button");
+      if (!card) return;
       setTimeout(() => {
-        const card = gallery.querySelector('button[aria-pressed="true"]');
-        if (!card) return;
-        const left = card.getBoundingClientRect().left - gallery.getBoundingClientRect().left + gallery.scrollLeft - 6;
-        gallery.dataset.auto = "1";
-        gallery.scrollTo({ left, behavior: "smooth" });
-        setTimeout(() => delete gallery.dataset.auto, 700);
-      }, 480);
+        const box = gallery.getBoundingClientRect();
+        const r = card.getBoundingClientRect();
+        if (r.left < box.left) gallery.scrollLeft += r.left - box.left - 8;
+        else if (r.right > box.right) gallery.scrollLeft += r.right - box.right + 8;
+        pos = gallery.scrollLeft;
+      }, 650);
     });
-    document.addEventListener("visibilitychange", () => schedule());
-    new MutationObserver(() => schedule()).observe(root, { attributes: true, attributeFilter: ["class"] });
   }
 
   function newParts() {
@@ -725,7 +728,7 @@
   bling();
   if (still) return;
   countUp();
-  slideshow();
+  drift();
   newParts();
   popUp();
   if (root.classList.contains("intro")) intro().catch(open);
